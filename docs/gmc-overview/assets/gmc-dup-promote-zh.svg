@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-blueprint-diagram="true" viewBox="0 0 1360 600" role="img" aria-labelledby="gmc-dp-zh-title gmc-dp-zh-desc" font-family="MiSans, 'PingFang SC', 'Hiragino Sans GB', Inter, -apple-system, sans-serif" text-rendering="geometricPrecision">
+  <title id="gmc-dp-zh-title">并行 Agent 赛马与安全回流：gmc wt dup 与 promote</title>
+  <desc id="gmc-dp-zh-desc">并行开发三段式流程：由父工作树通过 gmc wt dup 分裂 3 棵隔离候选树并复制任务文档，多工具并行探索后，gmc wt promote 先在临时游离树做三方补丁预检，确认无冲突再以未提交改动落回父工作树。</desc>
+  <defs>
+    <pattern id="gmc-dpzh-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#94a3b8" opacity="0.22"/>
+    </pattern>
+    <marker id="gmc-dpzh-arr-ind" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#3b2fb0"/>
+    </marker>
+    <marker id="gmc-dpzh-arr-grn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#0a7a4e"/>
+    </marker>
+    <marker id="gmc-dpzh-arr-sl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#64748b"/>
+    </marker>
+    <style>
+      .kicker { font-size: 12px; font-weight: 700; letter-spacing: 1.2px; fill: #3b2fb0; font-family: 'JetBrains Mono', MiSans, monospace; }
+      .title { font-size: 22px; font-weight: 700; fill: #0a0a0f; }
+      .subtitle { font-size: 13px; font-weight: 500; fill: #4a4a57; }
+      .step-k { font-size: 11px; font-weight: 700; letter-spacing: 0.8px; font-family: 'JetBrains Mono', MiSans, monospace; }
+      .box-t { font-size: 14.5px; font-weight: 700; }
+      .sub-h { font-size: 12.5px; font-weight: 700; fill: #0a0a0f; }
+      .body { font-size: 11.8px; font-weight: 400; fill: #334155; }
+      .mono { font-size: 11px; font-weight: 600; font-family: 'JetBrains Mono', MiSans, monospace; }
+      .conn { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <rect width="1360" height="600" fill="#ffffff"/>
+  <rect width="1360" height="600" fill="url(#gmc-dpzh-dots)"/>
+  <path d="M36 24H1324" stroke="#0a0a0f" stroke-width="3" stroke-linecap="round"/>
+
+  <text x="36" y="50" class="kicker">GMC WT DUP -&gt; GMC WT PROMOTE · 并行赛马与回流</text>
+  <text x="36" y="80" class="title">一键分裂多棵候选工作树，先预检三方补丁再以未提交改动回流</text>
+  <text x="36" y="102" class="subtitle">多个 AI 编码工具在独立分支上同题竞速，父工作树在拍板前始终保持干净</text>
+
+  <g id="gmc-dpzh-parent" data-bp-node="parent" data-bp-label="父工作树与任务上下文">
+    <rect x="36" y="198" width="246" height="218" rx="14" fill="#f5f6fa" stroke="#334155" stroke-width="1.6"/>
+    <text x="54" y="226" class="step-k" fill="#3b2fb0">01 · 父工作树</text>
+    <text x="54" y="252" class="box-t" fill="#0a0a0f">干净基线工作区</text>
+    <text x="54" y="276" class="body">当前分支：main 或特性分支</text>
+    <text x="54" y="296" class="body">任务文档：spec.md</text>
+    <rect x="54" y="316" width="210" height="50" rx="8" fill="#eceafe" stroke="#5b52c7" stroke-width="1"/>
+    <text x="66" y="338" class="mono" fill="#271e80">gmc wt dup 3</text>
+    <text x="66" y="356" class="mono" fill="#271e80">  --task spec.md</text>
+    <text x="54" y="394" class="body">自动配齐共享依赖并复制任务书</text>
+  </g>
+
+  <path d="M282 260 C318 260, 318 190, 354 190" class="conn" stroke="#64748b" marker-end="url(#gmc-dpzh-arr-sl)"/>
+  <line x1="282" y1="312" x2="354" y2="312" class="conn" stroke="#3b2fb0" marker-end="url(#gmc-dpzh-arr-ind)"/>
+  <path d="M282 364 C318 364, 318 450, 354 450" class="conn" stroke="#64748b" marker-end="url(#gmc-dpzh-arr-sl)"/>
+
+  <g id="gmc-dpzh-lanes" data-bp-node="candidates" data-bp-label="三棵隔离候选工作树">
+    <rect x="360" y="132" width="320" height="114" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.4"/>
+    <text x="378" y="158" class="step-k" fill="#475569">候选 01 · .dup-1</text>
+    <text x="378" y="182" class="sub-h">Claude Code · _dup/main/...-1</text>
+    <text x="378" y="204" class="body">独立探索重构方案 A，互不抢锁</text>
+    <text x="378" y="226" class="mono" fill="#64748b">原样保留，待显式 wt rm 清理</text>
+
+    <rect x="360" y="264" width="320" height="124" rx="12" fill="#eceafe" stroke="#3b2fb0" stroke-width="2"/>
+    <text x="378" y="290" class="step-k" fill="#271e80">★ 胜出方案 · .dup-2</text>
+    <text x="378" y="314" class="sub-h" fill="#271e80">Codex · _dup/main/...-2</text>
+    <text x="378" y="336" class="body">单测全绿、改动紧凑且包含新文件</text>
+    <text x="378" y="358" class="mono" fill="#271e80">gmc wt promote .dup-2 --dry-run</text>
+    <text x="378" y="376" class="mono" fill="#271e80">gmc wt promote .dup-2</text>
+
+    <rect x="360" y="406" width="320" height="114" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.4"/>
+    <text x="378" y="432" class="step-k" fill="#475569">候选 03 · .dup-3</text>
+    <text x="378" y="456" class="sub-h">OpenCode · _dup/main/...-3</text>
+    <text x="378" y="478" class="body">独立探索备选设计 B，互不干扰</text>
+    <text x="378" y="500" class="mono" fill="#64748b">原样保留，待显式 wt rm 清理</text>
+  </g>
+
+  <line x1="680" y1="326" x2="736" y2="326" class="conn" stroke="#3b2fb0" marker-end="url(#gmc-dpzh-arr-ind)"/>
+
+  <g id="gmc-dpzh-check" data-bp-node="precheck" data-bp-label="临时游离树三方补丁预检">
+    <rect x="742" y="180" width="272" height="292" rx="14" fill="#fff7ed" stroke="#9e5c00" stroke-width="1.6"/>
+    <text x="760" y="208" class="step-k" fill="#7c2d12">03 · 临时游离预检</text>
+    <text x="760" y="234" class="box-t" fill="#7c2d12">动父工作树前先试跑</text>
+    <text x="760" y="264" class="sub-h">打包完整候选增量</text>
+    <text x="760" y="284" class="body">· 相对分叉点的已提交改动</text>
+    <text x="760" y="302" class="body">· 已暂存与未暂存改动</text>
+    <text x="760" y="320" class="body">· 未跟踪新文件（自动去重）</text>
+    <text x="760" y="352" class="sub-h">一次性临时检出验证</text>
+    <text x="760" y="372" class="body">先在临时游离树运行</text>
+    <text x="760" y="390" class="body">git apply --3way --binary</text>
+    <rect x="760" y="410" width="236" height="44" rx="8" fill="#ffffff" stroke="#e8c588" stroke-width="1"/>
+    <text x="772" y="429" class="mono" fill="#7c2d12">有冲突则直接中止，</text>
+    <text x="772" y="445" class="mono" fill="#7c2d12">父工作树保持零污染。</text>
+  </g>
+
+  <line x1="1014" y1="326" x2="1058" y2="326" class="conn" stroke="#0a7a4e" marker-end="url(#gmc-dpzh-arr-grn)"/>
+
+  <g id="gmc-dpzh-land" data-bp-node="landing" data-bp-label="未提交改动安全落回父树">
+    <rect x="1064" y="180" width="260" height="292" rx="14" fill="#ecf8f2" stroke="#0a7a4e" stroke-width="1.8"/>
+    <text x="1082" y="208" class="step-k" fill="#065f3d">04 · 非破坏性落盘</text>
+    <text x="1082" y="234" class="box-t" fill="#065f3d">未提交改动回到父树</text>
+    <text x="1082" y="268" class="body">✓ 改动以未提交状态落盘</text>
+    <text x="1082" y="292" class="body">✓ 由开发者复核 git diff</text>
+    <text x="1082" y="316" class="body">✕ 绝不自动提交</text>
+    <text x="1082" y="340" class="body">✕ 绝不推送或代开 PR</text>
+    <text x="1082" y="364" class="body">✕ 绝不自动删除候选树</text>
+    <rect x="1082" y="390" width="224" height="64" rx="8" fill="#ffffff" stroke="#86c9a9" stroke-width="1"/>
+    <text x="1094" y="412" class="mono" fill="#065f3d">后续由你显式收尾：</text>
+    <text x="1094" y="430" class="mono" fill="#065f3d">gmc -a</text>
+    <text x="1094" y="446" class="mono" fill="#065f3d">gmc wt rm .dup-1 .dup-2 -D</text>
+  </g>
+</svg>

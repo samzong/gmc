@@ -1,0 +1,565 @@
+# gmc Overview
+
+[gmc logo]
+
+gmc / OVERVIEW
+
+# One Git worktree control plane for parallel AI coding agents
+
+Isolate parallel agent branches in clean worktrees, share local configs safely, prune merged PRs without losing edits, and ship signal-first commits from one Go binary.
+
+LICENSE MIT Open Source
+
+PRIMARY SURFACE gmc wt Worktree Control Plane
+
+RUNTIME Single Go binary · Native local Git
+
+INTERFACES CLI · Shell Hook · JSON · Task UI
+
+[github.com/samzong/gmc](https://github.com/samzong/gmc) Press ↓ ↑ to navigate · Press F for fullscreen
+
+02 · THE PROBLEM
+
+## Parallel agents collide inside a single checkout
+
+Running Claude Code, Codex, and Cursor on three tasks at once inside one directory turns Git into a race condition. Worktrees fix isolation, but raw git worktree leaves the daily friction unbuilt.
+
+CHECKOUT COLLISIONS
+
+### One working tree cannot hold three active branches
+
+Agent A ✕ Agent B ✕ git stash
+
+Switching branches interrupts running tests, mixes untracked files, and forces constant stashing.
+
+SETUP TAX
+
+### Fresh worktrees arrive missing secrets and build caches
+
+.env & target/ ─✕→ Cold worktree
+
+Every new checkout needs ignored env files copied by hand, and Rust builds recompile from zero.
+
+CLEANUP DRIFT
+
+### Squash merges hide stale branches and bloated disks
+
+✓ PR Merged ✕ git branch --merged
+
+Git alone cannot tell a squash-merged PR from active work, leaving gigabytes of orphan directories behind.
+
+03 · WORKTREE LIFECYCLE
+
+## Four commands carry the entire parallel workflow
+
+gmc turns Git worktrees into a repeatable loop: spin up an isolated workspace with shared setup, track its PR state, and prune it safely when merged.
+
+01 · ISOLATE
+
+### Spawn a ready checkout
+
+Creates a branch and sibling worktree, applies shared file rules, and configures local Rust caching automatically.
+
+gmc wt add feat/auth --sync
+
+02 · SHARE
+
+### Sync ignored files safely
+
+Copies local env files, symlinks safe directories, and blocks linking build folders that would corrupt builds.
+
+gmc wt share .env --strategy copy
+
+03 · OBSERVE
+
+### Inspect fleet and PRs
+
+Shows hardlink-deduped disk usage, agent-owned checkouts, and cached GitHub or GitLab PR status in one table.
+
+gmc wt list --pr --diff-base
+
+04 · PRUNE
+
+### Clean merged work safely
+
+Detects squash-merged PRs, skips dirty or locked external checkouts, and clears orphan merged branches.
+
+gmc wt prune --pr-aware --branches
+
+✓ Works on .bare clones ✓ Works on existing .git repos ✓ Zero background daemon ✓ Scriptable -o json output
+
+04 · ARCHITECTURE
+
+## Three clean layers over one shared Git common directory
+
+CLI flags stay thin, domain logic stays isolated and testable, and every repo-family contract anchors to Git common storage.
+
+[[gmc three-layer architecture diagram showing CLI surface, isolated core packages, and shared Git common directory]](./assets/gmc-architecture.svg)
+
+### One naming authority
+
+Worktree paths, directory parsing, and current-checkout detection live in one core package instead of scattered string logic.
+
+### Strict stream separation
+
+Structured data and shell paths write to standard output, while progress notes and warnings stay on standard error.
+
+### Repo-family state
+
+Sharing rules and task state live inside the shared Git common directory so every sibling worktree sees the same config.
+
+05 · WORKSPACE TOPOLOGY
+
+## Bare clones, standard repos, or an external high-speed volume
+
+Start fresh with a bare clone, adopt gmc inside an existing repo without migrating, or route heavy checkouts to a dedicated disk.
+
+IN-PLACE REPO LAYOUTS
+
+### Bare sibling layout or standard .git checkout
+
+repo/.bare + main + feat-* existing repo/.git
+
+Fresh setup gmc wt clone creates .bare/ plus a default branch worktree ready for sibling branches.
+
+Existing repos Zero migration required. Every gmc wt command resolves the shared Git common directory automatically.
+
+No nested clutter Worktrees sit as clean siblings instead of nested folders that confuse editors or linters.
+
+GLOBAL WORKTREE ROOT
+
+### Route new worktrees to a fast external drive
+
+<root>/<owner>/<repo>/<repo>--<name> Git --lock
+
+Disk offloading Keep multi-gigabyte agent checkouts and build outputs on an external NVMe volume instead of your system drive.
+
+Native lock guard External worktrees register with Git lock metadata so unplugging the drive never causes automatic garbage collection.
+
+Offline fallback If the external root is unmounted, gmc warns on stderr and falls back cleanly to local sibling placement.
+
+06 · RESOURCE SHARING
+
+## Share ignored configs safely while blocking build-dir hazards
+
+Rules live in one repo-family manifest and run automatically on every new worktree, with explicit guards against shared build corruption.
+
+[[Worktree sharing flow showing copy, link with build-output guard, and setup hook strategies]](./assets/gmc-sharing-flow.svg)
+
+### Copy for mutable secrets
+
+Files like .env get an independent copy per worktree so one branch can tweak ports or flags without affecting others.
+
+### Hard block on build links
+
+Linking target, build, dist, .next, or .nuxt is rejected upfront because parallel agents would overwrite each other mid-build.
+
+### Optional setup hooks
+
+Run post-create commands such as dependency installs or codegen automatically when spinning up a worktree.
+
+07 · ZERO-CONFIG RUST CACHE
+
+## Fast Cargo builds across worktrees without shared target locks
+
+Rust repositories suffer most in parallel worktrees: a fresh checkout compiles every crate from scratch, while sharing target causes lock contention.
+
+10 GiB Local Kache storage cap
+
+SHA-256 Verified Kache download
+
+Monorepo Per-manifest Cargo wiring
+
+WHY NAIVE SHARING FAILS
+
+### Symlinking target/ breaks concurrent Cargo runs
+
+✕ File lock stalls ✕ Artifact thrashing
+
+Two branches with different dependency flags fight over one target directory, invalidating incremental artifacts on every switch.
+
+HOW GMC SOLVES IT
+
+### Isolated target/ plus automatic Kache wrapper
+
+✓ Isolated target/ ✓ Gitignored .cargo/config.toml
+
+gmc detects Cargo manifests, installs SHA-256 verified Kache under XDG data, and wires each worktree automatically with zero repo edits.
+
+08 · VISIBILITY & CLEANUP
+
+## One terminal view for disk cost, agent checkouts, and merged PRs
+
+Know which worktrees are active, which ones belong to external coding agents, how much real disk they consume, and which ones are safe to prune.
+
+[[Terminal output showing gmc wt list with size, agent status, PR state, and gmc wt prune preview]](./assets/gmc-wt-terminal.svg)
+
+### Hardlink-deduped disk size
+
+Measures allocated disk blocks in parallel without double-counting shared hardlinks, with fast bulk attribute scans on macOS.
+
+### Agent checkout awareness
+
+Tags external checkouts created by Claude Code or Codex clearly and supports scanning every repository under your home directory.
+
+### PR-aware pruning
+
+Caches GitHub or GitLab PR state for five minutes, adds clickable terminal links, and catches squash-merged PRs during prune.
+
+09 · PARALLEL BAKE-OFFS
+
+## Fork candidates with dup, then land one winner with promote
+
+When two models or approaches compete on the same task, run them side by side and bring only the verified diff back to your working branch.
+
+[[Parallel dup and promote workflow showing three candidate worktrees, isolated dry-run patch test, and clean parent landing]](./assets/gmc-dup-promote.svg)
+
+gmc wt dup 3 --task brief.md → Compare diffs & tests → gmc wt promote .dup-2 → Uncommitted diff in parent
+
+10 · NON-DESTRUCTIVE GUARANTEES
+
+## Fast automation must never quietly delete unfinished work
+
+Every mutating worktree command enforces explicit safety rails. If state is ambiguous, gmc stops and explains why.
+
+GUARD 01 · DIRTY CHECKOUTS
+
+### Prune skips uncommitted changes by default
+
+Even when a PR is merged, any worktree with modified or untracked files stays untouched unless you pass an explicit force flag.
+
+GUARD 02 · VERIFIED PROMOTE
+
+### Dry-run patch check before touching parent
+
+Promote tests the full binary three-way patch in a detached temporary checkout first, and never auto-commits, pushes, or deletes candidates.
+
+GUARD 03 · EXTERNAL VOLUMES
+
+### Native Git locks protect offline drives
+
+Worktrees placed under a global root are locked with reason metadata so unmounted disks are skipped instead of pruned.
+
+GUARD 04 · PROTECTED ROOTS
+
+### Main, bare, and active checkouts stay pinned
+
+Default branches, bare stores, and your current working directory are never eligible for bulk cleanup.
+
+11 · AGENT & SHELL CONTRACTS
+
+## Designed for both human terminals and autonomous coding agents
+
+Humans get instant shell switching and PR checkouts, while scripts and coding agents get stable JSON, deterministic exit codes, and a ready-to-load skill.
+
+MACHINE CONTRACTS
+
+### Parse stdout cleanly without scraping ANSI text
+
+-o json Structured output across list, add, dup, share, prune, and root commit commands.
+
+Exit codes 0 success · 1 error · 10 no changes · 11 user canceled · 12 missing API key.
+
+Agent Skill Ships an agent skill file teaching coding agents the exact safe worktree lifecycle.
+
+HUMAN ERGONOMICS
+
+### Zero-friction switching and PR review checkouts
+
+gmc wt init Generates bash, zsh, and fish hooks so wt jumps directories directly in your active shell.
+
+gmc wt pr Checks out any GitHub pull request or GitLab merge request into an isolated review worktree.
+
+Completions Dynamic tab completion for worktree names, branches, and subcommands out of the box.
+
+12 · MULTI-AGENT TASK PLANE (PHASE 1 SHIPPED)
+
+## Layer multi-stage agent pipelines directly on top of worktrees
+
+gmc task adds a lightweight Task, Attempt, and Run control plane over your worktrees while keeping every agent interactive and auditable.
+
+STAGE 01
+
+### Plan
+
+Scope the task and inspect files inside a dedicated attempt worktree.
+
+codex
+
+STAGE 02
+
+### Code
+
+Implement changes in isolation without colliding with other active tasks.
+
+grok
+
+STAGE 03
+
+### Review
+
+Run an independent review pass against the live attempt diff.
+
+cursor-agent
+
+STAGE 04
+
+### Ship
+
+Prepare the commit and PR handoff after checks pass.
+
+grok
+
+### Native approval prompts stay on
+
+Built-in agent presets never pass auto-approve or sandbox-bypass flags behind your back.
+
+### Isolated tmux or headless run
+
+Runs in a dedicated tmux socket or headless mode with refreshable state and dry-run garbage collection.
+
+### Loopback-only local Web UI
+
+gmc task webui binds to 127.0.0.1 with per-session tokens and opens Ghostty, iTerm2, or Terminal directly.
+
+13 · SMART COMMIT & SEMVER TAG
+
+## Signal-first diff budgeting and rule-floored release tags
+
+Once worktree edits are ready to land, the root gmc command drafts clean Conventional Commits and gmc tag guards SemVer releases.
+
+[[Commit and tag pipeline showing 4,000-byte file-priority diff truncation, LLM sanitizer, DCO sign-off, and SemVer rule floor]](./assets/gmc-commit-pipeline.svg)
+
+### 4,000-byte priority budget
+
+Keeps real source code hunks first and collapses lockfiles or vendor directories into line-count summaries instead of naive slicing.
+
+### Clean commits by default
+
+Strips Markdown fences and chat preambles, adds DCO sign-off by default, and accepts piped stdin diffs or issue context.
+
+### Deterministic SemVer floor
+
+gmc tag computes the minimum legal version bump from commit history and rejects any lower bump suggested by a model.
+
+14 · SECURITY BOUNDARIES
+
+## Untrusted repositories cannot touch your endpoints or keys
+
+Cloning a third-party repository should never redirect API traffic or leak local files. Project config uses a strict allowlist, not a denylist.
+
+ALLOWLIST · 3 SAFE KEYS
+
+### Project .gmc.yaml may only set role, model, and emoji
+
+Every other key in a repository config is ignored with a stderr warning, so new settings never become repo-controllable by accident.
+
+EXFILTRATION GUARD
+
+### Endpoints and prompt paths stay user-only
+
+Blocking api_base and prompt_template in repo files stops malicious repos from redirecting secrets or reading local files into prompts.
+
+LAZY KEYRING
+
+### Worktree commands never prompt OS keychain
+
+Credentials are read only when an LLM command runs, prioritizing environment variables, then OS credential storage.
+
+ATOMIC KEY CLEANUP
+
+### Saving a key migrates away from plaintext
+
+Writing an API key stores it in the OS credential store first, then removes legacy plaintext fields from your config file.
+
+15 · DESIGN TRADE-OFFS
+
+## What gmc optimizes for, and what it deliberately declines
+
+Every architectural decision trades magic for debuggability, speed, and zero lock-in to standard Git tooling.
+
+| Decision | Chosen Path | Alternative Declined | Decisive Reason |
+| --- | --- | --- | --- |
+| Isolation layer | Native Git worktrees | Containers or VMs per task | Instant creation and full IDE, compiler, and local tool compatibility. |
+| Runtime model | Single stateless Go CLI | Always-on background daemon | Zero idle memory, zero socket drift, and trivial Homebrew installation. |
+| Rust builds | Per-worktree target + Kache | Symlinked shared target/ | Eliminates Cargo lock contention while preserving incremental rebuild speed. |
+| Candidate landing | Uncommitted diff in parent | Auto-commit and delete dup | Lets humans inspect and run final tests before rewriting Git history. |
+| Repo config | 3-key allowlist | Full repo-level override | Prevents untrusted repositories from reading local files or hijacking API bases. |
+
+16 · ECOSYSTEM FIT
+
+## Works alongside your agents, editors, terminals, and Git hosts
+
+Because gmc builds directly on standard Git worktrees and OpenAI-compatible APIs, every tool in your stack works without custom plugins.
+
+[Claude Code]Claude Code
+
+[Codex]Codex / OpenAI
+
+[Cursor]Cursor
+
+[OpenCode]OpenCode
+
+[Grok]Grok
+
+[Antigravity]Antigravity
+
+[Gemini CLI]Gemini CLI
+
+[GitHub Copilot]GitHub Copilot
+
+[Cline]Cline
+
+[Zed]Zed
+
+[Warp]Warp
+
+[GitHub]GitHub (gh)
+
+[GitLab]GitLab (glab)
+
+[Rust]Rust / Cargo
+
+[Go]Go Binary
+
+[Homebrew]Homebrew
+
+17 · CAPABILITIES & QUICK START
+
+## Everything built in, ready in four commands
+
+Worktree Core
+
+Sharing & Cache
+
+Visibility & Prune
+
+Agent & Task Plane
+
+Commit & Security
+
+Bare & Standard Repos
+
+Zero-migration .git support
+
+Global Root + Locks
+
+External disk safe placement
+
+PR Checkout
+
+GitHub PR & GitLab MR trees
+
+Shell Switcher
+
+bash, zsh, and fish hooks
+
+Copy & Link Rules
+
+Repo-family gmc-share.yml
+
+Build-Dir Guard
+
+Blocks linking target or dist
+
+Auto Rust Cache
+
+10 GiB SHA-256 Kache wiring
+
+Post-Create Hooks
+
+Automated workspace setup
+
+Deduped Disk Size
+
+Parallel hardlink-aware scan
+
+Agent Status Tags
+
+Spots Claude & Codex trees
+
+PR-Aware Prune
+
+Catches squash-merged PRs
+
+Home Fleet Scan
+
+Cross-repo inventory with -A
+
+Parallel Dup
+
+Fan out candidate worktrees
+
+Dry-Run Promote
+
+Verified 3-way binary apply
+
+JSON & Exit Codes
+
+Stable agent automation API
+
+Task Plane & Web UI
+
+4-stage runs + loopback UI
+
+4 KB Priority Diff
+
+Source hunks ahead of locks
+
+Rule-Floored Tag
+
+Deterministic SemVer guard
+
+Repo Allowlist
+
+Blocks untrusted endpoints
+
+Lazy OS Keyring
+
+Zero keychain prompts for wt
+
+01
+
+### Install binary
+
+`brew install samzong/tap/gmc`
+
+02
+
+### Enable shell hook
+
+`eval "$(gmc wt init zsh)"`
+
+03
+
+### Clone & branch
+
+`gmc wt add feat/auth --sync`
+
+04
+
+### Prune merged PRs
+
+`gmc wt prune --pr-aware`
+
+oh-my-zsh tip: The oh-my-zsh git plugin defines a gmc alias for git merge --continue. Add `unalias gmc 2>/dev/null` to ~/.zshrc after loading oh-my-zsh.
+
+18 · OPEN SOURCE
+
+## MIT open source, built for fast local Git workflows
+
+Inspect the source, read the public CLI contracts, or star the repository on GitHub.
+
+MACOS · LINUX · WINDOWS HOMEBREW · GO
+
+[gmc logo]
+
+### samzong/gmc
+
+Single Go binary for parallel Git worktree management, safe file sharing, zero-config Rust caching, multi-agent task runs, and smart commits.
+
+[README](https://github.com/samzong/gmc/blob/main/README.md) · [Public Contracts](https://github.com/samzong/gmc/blob/main/docs/public-contracts.md) · [Documentation](https://gmc.samzong.me) · [Issues](https://github.com/samzong/gmc/issues)
+
+[★ Star on GitHub](https://github.com/samzong/gmc) [Releases ↗](https://github.com/samzong/gmc/releases/latest)
+
+[[QR code linking to https://github.com/samzong/gmc]](https://github.com/samzong/gmc) SCAN FOR GITHUB github.com/samzong/gmc

@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-blueprint-diagram="true" viewBox="0 0 1360 620" role="img" aria-labelledby="gmc-sh-en-title gmc-sh-en-desc" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', system-ui, sans-serif" text-rendering="geometricPrecision">
+  <title id="gmc-sh-en-title">Worktree Sharing and Guards</title>
+  <desc id="gmc-sh-en-desc">Three-stage preparation pipeline for new worktrees: global and repository rule merge, three-way resource routing separating copy, symlink, and blocked build outputs, followed by automatic Rust Kache setup and ordered post-create hooks.</desc>
+  <defs>
+    <pattern id="gmc-shen-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#94a3b8" opacity="0.22"/>
+    </pattern>
+    <marker id="gmc-shen-arr-ind" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#3b2fb0"/>
+    </marker>
+    <marker id="gmc-shen-arr-grn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#0a7a4e"/>
+    </marker>
+    <marker id="gmc-shen-arr-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#c23b2b"/>
+    </marker>
+    <style>
+      .kicker { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; fill: #3b2fb0; font-family: 'JetBrains Mono', ui-monospace, monospace; }
+      .title { font-size: 22px; font-weight: 700; fill: #0a0a0f; }
+      .subtitle { font-size: 13px; font-weight: 500; fill: #4a4a57; }
+      .step-k { font-size: 11px; font-weight: 700; letter-spacing: 1px; font-family: 'JetBrains Mono', ui-monospace, monospace; }
+      .box-t { font-size: 14.5px; font-weight: 700; }
+      .sub-h { font-size: 12.5px; font-weight: 700; fill: #0a0a0f; }
+      .body { font-size: 11.5px; font-weight: 400; fill: #334155; }
+      .mono { font-size: 11px; font-weight: 600; font-family: 'JetBrains Mono', ui-monospace, monospace; }
+      .conn { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <rect width="1360" height="620" fill="#ffffff"/>
+  <rect width="1360" height="620" fill="url(#gmc-shen-dots)"/>
+  <path d="M36 24H1324" stroke="#0a0a0f" stroke-width="3" stroke-linecap="round"/>
+
+  <text x="36" y="50" class="kicker">GMC WT SHARE &amp; HOOK · PREPARATION PIPELINE</text>
+  <text x="36" y="80" class="title">Prepare every new worktree automatically without corrupting sibling builds</text>
+  <text x="36" y="102" class="subtitle">Runs on wt add, wt dup, and wt pr-review; tracked files and existing directories are never overwritten</text>
+
+  <g id="gmc-shen-s1" data-bp-node="rule-merge" data-bp-label="Stage 1: Two-Tier Rule Merge and Discovery">
+    <rect x="36" y="128" width="320" height="444" rx="14" fill="#f5f6fa" stroke="#334155" stroke-width="1.6"/>
+    <text x="56" y="156" class="step-k" fill="#3b2fb0">STAGE 01 · RULES</text>
+    <text x="56" y="180" class="box-t" fill="#0a0a0f">Global + Repo Merge</text>
+
+    <rect x="56" y="198" width="280" height="96" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+    <text x="70" y="222" class="sub-h">User Global Defaults</text>
+    <text x="70" y="242" class="mono" fill="#271e80">~/.config/gmc/config.yaml</text>
+    <text x="70" y="264" class="body">Applies across all repos automatically</text>
+    <text x="70" y="282" class="body">Supports glob patterns like **/node_modules</text>
+
+    <rect x="56" y="310" width="280" height="106" rx="10" fill="#eceafe" stroke="#3b2fb0" stroke-width="1.4"/>
+    <text x="70" y="334" class="sub-h">Repository Override</text>
+    <text x="70" y="354" class="mono" fill="#271e80">&lt;git-common-dir&gt;/gmc-share.yml</text>
+    <text x="70" y="376" class="body">Overrides strategy or disables any</text>
+    <text x="70" y="394" class="body">inherited global resource or hook ID</text>
+
+    <rect x="56" y="432" width="280" height="120" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+    <text x="70" y="456" class="sub-h">Hotspot Discovery</text>
+    <text x="70" y="476" class="mono" fill="#065f3d">gmc wt share discover</text>
+    <text x="70" y="498" class="body">Scans ecosystems, sizes, and link state</text>
+    <text x="70" y="516" class="body">Dry-run by default; --auto applies safe</text>
+    <text x="70" y="534" class="body">candidates and skips Git-tracked paths</text>
+  </g>
+
+  <line x1="356" y1="246" x2="404" y2="206" class="conn" stroke="#0a7a4e" marker-end="url(#gmc-shen-arr-grn)"/>
+  <line x1="356" y1="350" x2="404" y2="350" class="conn" stroke="#3b2fb0" marker-end="url(#gmc-shen-arr-ind)"/>
+  <line x1="356" y1="454" x2="404" y2="496" class="conn" stroke="#c23b2b" marker-end="url(#gmc-shen-arr-red)"/>
+
+  <g id="gmc-shen-s2" data-bp-node="strategy-router" data-bp-label="Stage 2: Copy, Symlink, and Build-Dir Refusal">
+    <rect x="410" y="128" width="490" height="134" rx="12" fill="#ecf8f2" stroke="#0a7a4e" stroke-width="1.6"/>
+    <text x="430" y="156" class="step-k" fill="#065f3d">✓ COPY STRATEGY · INDEPENDENT PER TREE</text>
+    <text x="430" y="182" class="box-t" fill="#065f3d">Local Secrets &amp; Agent Settings</text>
+    <text x="430" y="206" class="mono" fill="#065f3d">.env · .env.local · .claude/settings.json · .serena/project.yml</text>
+    <text x="430" y="230" class="body">Each worktree receives its own editable copy so one agent</text>
+    <text x="430" y="248" class="body">changing ports or environment variables never mutates siblings</text>
+
+    <rect x="410" y="280" width="490" height="134" rx="12" fill="#eceafe" stroke="#3b2fb0" stroke-width="1.6"/>
+    <text x="430" y="308" class="step-k" fill="#271e80">✓ LINK STRATEGY · RELATIVE SYMLINK</text>
+    <text x="430" y="334" class="box-t" fill="#271e80">Heavy Dependency Directories</text>
+    <text x="430" y="358" class="mono" fill="#271e80">node_modules · .venv · venv · vendor</text>
+    <text x="430" y="382" class="body">Relative symlink back to the primary worktree avoids copying</text>
+    <text x="430" y="400" class="body">gigabytes of packages while keeping existing dirs untouched</text>
+
+    <rect x="410" y="432" width="490" height="140" rx="12" fill="#fff1f2" stroke="#c23b2b" stroke-width="1.8"/>
+    <text x="430" y="460" class="step-k" fill="#9f1239">✕ HARD REFUSAL · LINK FORBIDDEN</text>
+    <text x="430" y="486" class="box-t" fill="#9f1239">Build Output Directories Blocked from Symlink</text>
+    <text x="430" y="510" class="mono" fill="#9f1239">target/ · build/ · dist/ · .next/ · .nuxt/</text>
+    <text x="430" y="534" class="body">Refused at both config and sync time: a clean or rebuild in one</text>
+    <text x="430" y="552" class="body">worktree would silently wipe or race every sibling build</text>
+  </g>
+
+  <line x1="900" y1="195" x2="950" y2="240" class="conn" stroke="#0a7a4e" marker-end="url(#gmc-shen-arr-grn)"/>
+  <line x1="900" y1="347" x2="950" y2="347" class="conn" stroke="#3b2fb0" marker-end="url(#gmc-shen-arr-ind)"/>
+
+  <g id="gmc-shen-s3" data-bp-node="post-share" data-bp-label="Stage 3: Auto Rust Cache and Ordered Hooks">
+    <rect x="956" y="128" width="368" height="444" rx="14" fill="#f5f6fa" stroke="#0a0a0f" stroke-width="1.6"/>
+    <text x="976" y="156" class="step-k" fill="#3b2fb0">STAGE 03 · AUTOMATION</text>
+    <text x="976" y="180" class="box-t" fill="#0a0a0f">Ready-to-Code Worktree</text>
+
+    <rect x="976" y="198" width="328" height="162" rx="10" fill="#fff7ed" stroke="#9e5c00" stroke-width="1.5"/>
+    <text x="992" y="224" class="sub-h" fill="#7c2d12">1. Auto Rust Kache Setup</text>
+    <text x="992" y="246" class="body">Discovers root &amp; nested Cargo.toml</text>
+    <text x="992" y="266" class="body">Downloads SHA-256 verified Kache</text>
+    <text x="992" y="286" class="body">Writes gitignored local .cargo/config.toml</text>
+    <text x="992" y="306" class="body">Keeps isolated target/ per worktree</text>
+    <text x="992" y="336" class="mono" fill="#7c2d12">Shared local cache · 10 GiB cap</text>
+
+    <rect x="976" y="378" width="328" height="174" rx="10" fill="#ffffff" stroke="#3b2fb0" stroke-width="1.5"/>
+    <text x="992" y="404" class="sub-h" fill="#271e80">2. Ordered Post-Create Hooks</text>
+    <text x="992" y="426" class="body">Runs after resources and cache are ready</text>
+    <text x="992" y="446" class="body">Stable --id lets repos replace or disable</text>
+    <text x="992" y="466" class="body">global defaults cleanly</text>
+    <text x="992" y="498" class="mono" fill="#271e80">gmc wt hook add 'pnpm install'</text>
+    <text x="992" y="518" class="mono" fill="#271e80">  --id install --global</text>
+    <text x="992" y="538" class="body">Hooks skip during wt share sync</text>
+  </g>
+</svg>

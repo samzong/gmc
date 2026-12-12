@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gmc Overview</title>
+  <meta name="description" content="Git worktree control plane, safe file sharing, zero-config Rust caching, parallel candidate bake-offs, and AI-assisted commits for parallel coding agents.">
+  <meta name="gmc-snapshot-commit" content="4a99f95207cf1c3377245da90ba40e01f84ccfcd">
+  <meta property="og:title" content="gmc Overview">
+  <meta property="og:description" content="One Git worktree control plane for parallel AI coding agents.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="alternate" type="text/markdown" title="LLMs Summary" href="./llms.txt">
+  <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/misans@4.1.0/lib/Normal/MiSans-Regular.min.css">
+  <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/misans@4.1.0/lib/Normal/MiSans-Medium.min.css">
+  <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/misans@4.1.0/lib/Normal/MiSans-Semibold.min.css">
+  <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/misans@4.1.0/lib/Normal/MiSans-Bold.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <style>@layer runtime, theme;</style>
+  <link rel="stylesheet" href="./assets/theme/theme.css">
+  <link rel="stylesheet" href="./assets/custom.css">
+  <script src="./locales/zh-CN-base.js" defer></script>
+  <script src="./locales/zh-CN.js" defer></script>
+  <script src="./assets/overview.js" defer></script>
+  <script src="./assets/theme/theme.js" defer></script>
+</head>
+<body>
+  <main>
+    <section id="cover" class="chapter cover" data-rail-title="Overview" data-rail-key="railCover">
+      <div class="cover-motif" aria-hidden="true">
+        <div class="seg"></div>
+        <div class="seg"></div>
+        <div class="seg"></div>
+        <div class="seg"></div>
+        <div class="seg"></div>
+      </div>
+      <div class="chapter-inner">
+        <div class="cover-brand">
+          <img class="cover-logo" src="./assets/favicon.svg" width="40" height="40" alt="gmc logo">
+          <div class="cover-brand-text">
+            <span class="cover-brand-name">gmc</span>
+            <span class="cover-brand-sep" aria-hidden="true">/</span>
+            <span class="eyebrow" data-copy="coverEyebrow">OVERVIEW</span>
+          </div>
+        </div>
+
+        <h1 data-copy="coverTitle">One Git worktree control plane for parallel AI coding agents</h1>
+        <p class="lede"><span data-copy="coverLede1">Isolate parallel agent branches in clean worktrees, share local configs safely, prune merged PRs without losing edits, and ship signal-first commits from one Go binary.</span></p>
+
+        <div class="cover-meta">
+          <div>
+            <span data-copy="metaLicLabel">LICENSE</span>
+            <span data-copy="metaLicVal">MIT Open Source</span>
+          </div>
+          <div>
+            <span data-copy="metaPriLabel">PRIMARY SURFACE</span>
+            <span data-copy="metaPriVal">gmc wt Worktree Control Plane</span>
+          </div>
+          <div>
+            <span data-copy="metaRunLabel">RUNTIME</span>
+            <span data-copy="metaRunVal">Single Go binary · Native local Git</span>
+          </div>
+          <div>
+            <span data-copy="metaSurLabel">INTERFACES</span>
+            <span data-copy="metaSurVal">CLI · Shell Hook · JSON · Task UI</span>
+          </div>
+        </div>
+
+        <div class="cover-foot">
+          <a class="cover-repo-pill" href="https://github.com/samzong/gmc" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+            <span>github.com/samzong/gmc</span>
+          </a>
+          <span class="cover-foot-hint" data-copy="coverFootHint">Press ↓ ↑ to navigate · Press F for fullscreen</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="problem" class="chapter" data-rail-title="The Problem" data-rail-key="railProblem">
+      <div class="chapter-inner">
+        <div class="eyebrow" data-copy="probEyebrow">02 · THE PROBLEM</div>
+        <h2 data-copy="probTitle">Parallel agents collide inside a single checkout</h2>
+        <p class="lede"><span data-copy="probLede1">Running Claude Code, Codex, and Cursor on three tasks at once inside one directory turns Git into a race condition. </span><mark class="lede-pain" data-copy="probLede2">Worktrees fix isolation, but raw git worktree leaves the daily friction unbuilt.</mark></p>
+
+        <div class="pillar-grid">
+          <article class="brief-card">
+            <span class="role-tag role-b" data-copy="prob1Tag">CHECKOUT COLLISIONS</span>
+            <h3 data-copy="prob1Title">One working tree cannot hold three active branches</h3>
+            <div class="ui-strip" aria-hidden="true">
+              <span class="ui-chip">Agent A</span>
+              <span class="ui-break">✕</span>
+              <span class="ui-chip">Agent B</span>
+              <span class="ui-break">✕</span>
+              <span class="ui-chip is-no">git stash</span>
+            </div>
+            <p data-copy="prob1Body">Switching branches interrupts running tests, mixes untracked files, and forces constant stashing.</p>
+          </article>
+          <article class="brief-card">
+            <span class="role-tag role-b" data-copy="prob2Tag">SETUP TAX</span>
+            <h3 data-copy="prob2Title">Fresh worktrees arrive missing secrets and build caches</h3>
+            <div class="ui-strip">
+              <span class="ui-chip" data-copy="prob2From">.env &amp; target/</span>
+              <span class="ui-break" aria-hidden="true">─✕→</span>
+              <span class="ui-chip is-no" data-copy="prob2To">Cold worktree</span>
+            </div>
+            <p data-copy="prob2Body">Every new checkout needs ignored env files copied by hand, and Rust builds recompile from zero.</p>
+          </article>
+          <article class="brief-card">
+            <span class="role-tag role-b" data-copy="prob3Tag">CLEANUP DRIFT</span>
+            <h3 data-copy="prob3Title">Squash merges hide stale branches and bloated disks</h3>
+            <div class="ui-strip">
+              <span class="ui-chip is-ok">✓ PR Merged</span>
+              <span class="ui-chip is-no" data-copy="prob3Lost">✕ git branch --merged</span>
+            </div>
+            <p data-copy="prob3Body">Git alone cannot tell a squash-merged PR from active work, leaving gigabytes of orphan directories behind.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="pipeline" class="chapter tinted" data-rail-title="Core Lifecycle" data-rail-key="railPipeline">
+      <div class="chapter-inner">
+        <div class="eyebrow" data-copy="pipeEyebrow">03 · WORKTREE LIFECYCLE</div>
+        <h2 data-copy="pipeTitle">Four commands carry the entire parallel workflow</h2>
+        <p class="lede"><span data-copy="pipeLede1">gmc turns Git worktrees into a repeatable loop: spin up an isolated workspace with shared setup, track its PR state, and prune it safely when merged.</span></p>
+
+        <div class="stage-row">
+          <article class="stage-card">
+            <span class="stage-tag" data-copy="pipe1Tag">01 · ISOLATE</span>
+            <h3 data-copy="pipe1Title">Spawn a ready checkout</h3>
+            <p data-copy="pipe1Body">Creates a branch and sibling worktree, applies shared file rules, and configures local Rust caching automatically.</p>
+            <div class="stage-agent">gmc wt add feat/auth --sync</div>
+          </article>
+          <article class="stage-card">
+            <span class="stage-tag" data-copy="pipe2Tag">02 · SHARE</span>
+            <h3 data-copy="pipe2Title">Sync ignored files safely</h3>
+            <p data-copy="pipe2Body">Copies local env files, symlinks safe directories, and blocks linking build folders that would corrupt builds.</p>
+            <div class="stage-agent">gmc wt share .env --strategy copy</div>
+          </article>
+          <article class="stage-card">
+            <span class="stage-tag" data-copy="pipe3Tag">03 · OBSERVE</span>
+            <h3 data-copy="pipe3Title">Inspect fleet and PRs</h3>
+            <p data-copy="pipe3Body">Shows hardlink-deduped disk usage, agent-owned checkouts, and cached GitHub or GitLab PR status in one table.</p>
+            <div class="stage-agent">gmc wt list --pr --diff-base</div>
+          </article>
+          <article class="stage-card">
+            <span class="stage-tag" data-copy="pipe4Tag">04 · PRUNE</span>
+            <h3 data-copy="pipe4Title">Clean merged work safely</h3>
+            <p data-copy="pipe4Body">Detects squash-merged PRs, skips dirty or locked external checkouts, and clears orphan merged branches.</p>
+            <div class="stage-agent">gmc wt prune --pr-aware --branches</div>
+          </article>
+        </div>
+
+        <div class="ui-strip" style="margin-top: 22px;">
+          <span class="ui-chip is-ok" data-copy="pipeChip1">✓ Works on .bare clones</span>
+          <span class="ui-chip is-ok" data-copy="pipeChip2">✓ Works on existing .git repos</span>
+          <span class="ui-chip is-ok" data-copy="pipeChip3">✓ Zero background daemon</span>
+          <span class="ui-chip is-ok" data-copy="pipeChip4">✓ Scriptable -o json output</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" class="chapter" data-rail-title="Architecture" data-rail-key="railArch">
+      <div class="chapter-inner">
+        <div class="eyebrow" data-copy="archEyebrow">04 · ARCHITECTURE</div>
+        <h2 data-copy="archTitle">Three clean layers over one shared Git common directory</h2>
+        <p class="lede"><span data-copy="archLede1">CLI flags stay thin, domain logic stays isolated and testable, and every repo-family contract anchors to Git common storage.</span></p>
+
+        <figure class="diagram-shell">
+          <div class="diagram-scroll">
+            <a id="arch-diagram-link" href="./assets/gmc-architecture.svg" target="_blank" rel="noopener noreferrer">
+              <img id="arch-diagram-img" class="arch-svg" src="./assets/gmc-architecture.svg" alt="gmc three-layer architecture diagram showing CLI surface, isolated core packages, and shared Git common directory">
+            </a>
+          </div>
+        </figure>
+
+        <div class="invariant-strip">
+          <article class="invariant-card">
+            <h3 data-copy="archInv1T">One naming authority</h3>
+            <p data-copy="archInv1B">Worktree paths, directory parsing, and current-checkout detection live in one core package instead of scattered string logic.</p>
+          </article>
+          <article class="invariant-card is-green">
+            <h3 data-copy="archInv2T">Strict stream separation</h3>
+            <p data-copy="archInv2B">Structured data and shell paths write to standard output, while progress notes and warnings stay on standard error.</p>
+          </article>
+          <article class="invariant-card">
+            <h3 data-copy="archInv3T">Repo-family state</h3>
+            <p data-copy="archInv3B">Sharing rules and task state live inside the shared Git common directory so every sibling worktree sees the same config.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="topology" class="chapter tinted" data-rail-title="Workspace Topology" data-rail-key="railTopo">
+      <div class="chapter-inner">
+        <div class="eyebrow" data-copy="topoEyebrow">05 · WORKSPACE TOPOLOGY</div>
+        <h2 data-copy="topoTitle">Bare clones, standard repos, or an external high-speed volume</h2>
+        <p class="lede"><span data-copy="topoLede1">Start fresh with a bare clone, adopt gmc inside an existing repo without migrating, or route heavy checkouts to a dedicated disk.</span></p>
+
+        <div class="compare-split">
+          <article class="compare-panel">
+            <span class="role-tag role-a" data-copy="topo1Tag">IN-PLACE REPO LAYOUTS</span>
+            <h3 data-copy="topo1Title">Bare sibling layout or standard .git checkout</h3>
+            <div class="ui-strip" style="margin-bottom: 12px;">
+              <span class="ui-chip is-ok">repo/.bare + main + feat-*</span>
+              <span class="ui-chip is-ok">existing repo/.git</span>
+            </div>
+            <div class="ui-kv-list">
+              <div class="ui-kv-row">
+                <span class="ui-kv-k" data-copy="topo1K1">Fresh setup</span>
+                <span class="ui-kv-v" data-copy="topo1V1">gmc wt clone creates .bare/ plus a default branch worktree ready for sibling branches.</span>
+              </div>
+              <div class="ui-kv-row">
+                <span class="ui-kv-k" data-copy="topo1K2">Existing repos</span>
+                <span class="ui-kv-v" data-copy="topo1V2">Zero migration required. Every gmc wt command resolves the shared Git common directory automatically.</span>
+              </div>
+              <div class="ui-kv-row">
+                <span class="ui-kv-k" data-copy="topo1K3">No nested clutter</span>
+                <span class="ui-kv-v" data-copy="topo1V3">Worktrees sit as clean siblings instead of nested folders that confuse editors or linters.</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="compare-panel is-accent">
+            <span class="role-tag role-a" data-copy="topo2Tag">GLOBAL WORKTREE ROOT</span>
+            <h3 data-copy="topo2Title">Route new worktrees to a fast external drive</h3>
+            <div class="ui-strip" style="margin-bottom: 12px;">
+              <span class="ui-chip is-ok">&lt;root&gt;/&lt;owner&gt;/&lt;repo&gt;/&lt;repo&gt;--&lt;name&gt;</span>
+              <span class="ui-chip is-warn" data-copy="topo2Lock">Git --lock</span>
+            </div>
+            <div class="ui-kv-list">
+              <div class="ui-kv-row">
+                <span class="ui-kv-k" data-copy="topo2K1">Disk offloading</span>
+                <span class="ui-kv-v" data-copy="topo2V1">Keep multi-gigabyte agent checkouts and build outputs on an external NVMe volume instead of your system drive.</span>
+              </div>
+              <div class="ui-kv-row">
+                <span class="ui-kv-k" data-copy="topo2K2">Native lock guard</span>
+                <span class="ui-kv-v" data-copy="topo2V2">External worktrees register with Git lock metadata so unplugging the drive never causes automatic garbage collection.</span>
+              </div>
+              <div class="ui-kv-row">
+                <span class="ui-kv-k" data-copy="topo2K3">Offline fallback</span>
+                <span class="ui-kv-v" data-copy="topo2V3">If the external root is unmounted, gmc warns on stderr and falls back cleanly to local sibling placement.</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="sharing" class="chapter" data-rail-title="Resource Sharing" data-rail-key="railShare">
+      <div class="chapter-inner">
+        <div class="eyebrow" data-copy="shareEyebrow">06 · RESOURCE SHARING</div>
+        <h2 data-copy="shareTitle">Share ignored configs safely while blocking build-dir hazards</h2>
+        <p class="lede"><span data-copy="shareLede1">Rules live in one repo-family manifest and run automatically on every new worktree, with explicit guards against shared build corruption.</span></p>
+
+        <figure class="diagram-shell">
+          <div class="diagram-scroll">
+            <a id="share-diagram-link" href="./assets/gmc-sharing-flow.svg" target="_blank" rel="noopener noreferrer">
+              <img id="share-diagram-img" class="arch-svg" src="./assets/gmc-sharing-flow.svg" alt="Worktree sharing flow showing copy, link with build-output guard, and setup hook strategies">
+            </a>
+          </div>
+        </figure>
+
+        <div class="invariant-strip">
+          <article class="invariant-card is-green">
+            <h3 data-copy="shareC1T">Copy for mutable secrets</h3>
+            <p data-copy="shareC1B">Files like .env get an independent copy per worktree so one branch can tweak ports or flags without affecting others.</p>
+          </article>
+          <article class="invariant-card is-red">
+            <h3 data-copy="shareC2T">Hard block on build links</h3>
+            <p data-copy="shareC2B">Linking target, build, dist, .next, or .nuxt is rejected upfront because parallel agents would overwrite each other mid-build.</p>
+          </article>
+          <article class="invariant-card">
+            <h3 data-copy="shareC3T">Optional setup hooks</h3>
+            <p data-copy="shareC3B">Run post-create commands such as dependency installs or codegen automatically when spinning up a worktree.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="rust-cache" class="chapter tinted" data-rail-title="Auto Rust Cache" data-rail-key="railRust">
+      <div class="chapter-inner">
+        <div class="eyebrow" data-copy="rustEyebrow">07 · ZERO-CONFIG RUST CACHE</div>
+        <h2 data-copy="rustTitle">Fast Cargo builds across worktrees without shared target locks</h2>
+        <p class="lede"><span data-copy="rustLede1">Rust repositories suffer most in parallel worktrees: a fresh checkout compiles every crate from scratch, while sharing target causes lock contention.</span></p>
+
+        <div class="ui-metric-row">
+          <div class="ui-metric">
+            <span class="ui-metric-val">10 GiB</span>
+            <span class="ui-metric-label" data-copy="rustM1">Local Kache storage cap</span>
+          </div>
+          <div class="ui-metric">
+            <span class="ui-metric-val">SHA-256</span>
+            <span class="ui-metric-label" data-copy="rustM2">Verified Kache download</span>
+          </div>
+          <div class="ui-metric">
+            <span class="ui-metric-val" data-copy="rustM3V">Monorepo</span>
+            <span class="ui-metric-label" data-copy="rustM3">Per-manifest Cargo wiring</span>
+          </div>
+        </div>
+
+        <div class="compare-split">
+          <article class="compare-panel">
+            <span class="role-tag role-b" data-copy="rustBadTag">WHY NAIVE SHARING FAILS</span>
+            <h3 data-copy="rustBadTitle">Symlinking target/ breaks concurrent Cargo runs</h3>
+            <div class="ui-strip" style="margin-bottom: 12px;">
+              <span class="ui-chip is-no" data-copy="rustBadC1">✕ File lock stalls</span>
+              <span class="ui-chip is-no" data-copy="rustBadC2">✕ Artifact thrashing</span>
+            </div>
+            <p data-copy="rustBadBody">Two branches with different dependency flags fight over one target directory, invalidating incremental artifacts on every switch.</p>
+          </article>
+          <article class="compare-panel is-accent">
+            <span class="role-tag role-a" data-copy="rustGoodTag">HOW GMC SOLVES IT</span>
+            <h3 data-copy="rustGoodTitle">Isolated target/ plus automatic Kache wrapper</h3>
+            <div class="ui-strip" style="margin-bottom: 12px;">
+              <span class="ui-chip is-ok" data-copy="rustGoodC1">✓ Isolated target/</span>
+              <span class="ui-chip is-ok" data-copy="rustGoodC2">✓ Gitignored .cargo/config.toml</span>
+            </div>
+            <p data-copy="rustGoodBody">gmc detects Cargo manifests, installs SHA-256 verified Kache under XDG data, and wires each worktree automatically with zero repo edits.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="observability" class="chapter" data-rail-title="Fleet Visibility" data-rail-key="railObs">
+      <div class="chapter-inner">
+        <div class="eyebrow" data-copy="obsEyebrow">08 · VISIBILITY &amp; CLEANUP</div>
+        <h2 data-copy="obsTitle">One terminal view for disk cost, agent checkouts, and merged PRs</h2>
+        <p class="lede"><span data-copy="obsLede1">Know which worktrees are active, which ones belong to external coding agents, how much real disk they consume, and which ones are safe to prune.</span></p>
+
+        <figure class="diagram-shell">
+          <div class="diagram-scroll">
+            <a id="term-diagram-link" href="./assets/gmc-wt-terminal.svg" target="_blank" rel="noopener noreferrer">
+              <img id="term-diagram-img" class="arch-svg" src="./assets/gmc-wt-terminal.svg" alt="Terminal output showing gmc wt list with size, agent status, PR state, and gmc wt prune preview">
+            </a>
+          </div>
+        </figure>
+
+        <div class="invariant-strip">
+          <article class="invariant-card">
+            <h3 data-copy="obsC1T">Hardlink-deduped disk size</h3>
+            <p data-copy="obsC1B">Measures allocated disk blocks in parallel without double-counting shared hardlinks, with fast bulk attribute scans on macOS.</p>
+          </article>
+          <article class="invariant-card is-amber">
+            <h3 data-copy="obsC2T">Agent checkout awareness</h3>
+            <p data-copy="obsC2B">Tags external checkouts created by Claude Code or Codex clearly and supports scanning every repository under your home directory.</p>
+          </article>
+          <article class="invariant-card is-green">
+            <h3 data-copy="obsC3T">PR-aware pruning</h3>
+            <p data-copy="obsC3B">Caches GitHub or GitLab PR state for five minutes, adds clickable terminal links, and catches squash-merged PRs during prune.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="dup-promote" class="chapter tinted" data-rail-title="Dup & Promote" data-rail-key="railDup">
+      <div class="chapter-inner">
+        <div class="eyebrow" data-copy="dupEyebrow">09 · PARALLEL BAKE-OFFS</div>
+        <h2 data-copy="dupTitle">Fork candidates with dup, then land one winner with promote</h2>
+        <p class="lede"><span data-copy="dupLede1">When two models or approaches compete on the same task, run them side by side and bring only the verified diff back to your working branch.</span></p>
+
+        <figure class="diagram-shell">
+          <div class="diagram-scroll">
+            <a id="dup-diagram-link" href="./assets/gmc-dup-promote.svg" target="_blank" rel="noopener noreferrer">
+              <img id="dup-diagram-img" class="arch-svg" src="./assets/gmc-dup-promote.svg" alt="Parallel dup and promote workflow showing three candidate worktrees, isolated dry-run patch test, and clean parent landing">
+            </a>
+          </div>
+        </figure>
+
+        <div class="ui-strip" style="margin-top: 22px;">
+          <span class="ui-chip">gmc wt dup 3 --task brief.md</span>
+          <span class="ui-arrow" aria-hidden="true">→</span>
+          <span class="ui-chip" data-copy="dupStep2">Compare diffs &amp; tests</span>
+          <span class="ui-arrow" aria-hidden="true">→</span>
+          <span class="ui-chip is-ok">gmc wt promote .dup-2</span>
+          <span class="ui-arrow" aria-hidden="true">→</span>
+          <span class="ui-chip is-ok" data-copy="dupStep4">Uncommitted diff in parent</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="wt-safety" class="chapter spotlight" data-rail-title="Safety Invariants" data-rail-key="railSafety">
+      <div class="chapter-inner">
+        <div class="eyebrow" data-copy="safeEyebrow">10 · NON-DESTRUCTIVE GUARANTEES</div>
+        <h2 data-copy="safeTitle">Fast automation must never quietly delete unfinished work</h2>
+        <p class="lede"><span data-copy="safeLede1">Every mutating worktree command enforces explicit safety rails. </span><span class="lede-accent" data-copy="safeLede2">If state is ambiguous, gmc stops and explains why.</span></p>
+
+        <div class="spotlight-grid">
+          <article class="spotlight-card">
+            <div class="k" data-copy="safe1K">GUARD 01 · DIRTY CHECKOUTS</div>
+            <h3 data-copy="safe1T">Prune skips uncommitted changes by default</h3>
+            <p data-copy="safe1B">Even when a PR is merged, any worktree with modified or untracked files stays untouched unless you pass an explicit force flag.</p>
+          </article>
+          <article class="spotlight-card">
+            <div class="k" data-copy="safe2K">GUARD 02 · VERIFIED PROMOTE</div>
+            <h3 data-copy="safe2T">Dry-run patch check before touching parent</h3>
+            <p data-copy="safe2B">Promote tests the full binary three-way patch in a detached temporary checkout first, and never auto-commits, pushes, or deletes candidates.</p>
+          </article>
+          <article class="spotlight-card">
+            <div class="k" data-copy="safe3K">GUARD 03 · EXTERNAL VOLUMES</div>
+            <h3 data-copy="safe3T">Native Git locks protect offline drives</h3>
+            <p data-copy="safe3B">Worktrees placed under a global root are locked with reason metadata so unmounted disks are skipped instead of pruned.</p>
+          </article>
+          <article class="spotlight-card">
+            <div class="k" data-copy="safe4K">GUARD 04 · PROTECTED ROOTS</div>
+            <h3 data-copy="safe4T">Main, bare, and active checkouts stay pinned</h3>
+            <p data-copy="safe4B">Default branches, bare stores, and your current working directory are never eligible for bulk cleanup.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="agent-contracts" class="chapter" data-rail-title="Agent Contracts" data-rail-key="railContracts">
+      <div class="chapter-inner">
+        <div class="eyebrow" data-copy="conEyebrow">11 · AGENT &amp; SHELL CONTRACTS</div>
+        <h2 data-copy="conTitle">Designed for both human terminals and autonomous coding agents</h2>
+        <p class="lede"><span data-copy="conLede1">Humans get instant shell switching and PR checkouts, while scripts and coding agents get stable JSON, deterministic exit codes, and a ready-to-load skill.</span></p>
+
+        <div class="compare-split">
+          <article class="compare-panel">
+            <span class="role-tag role-a" data-copy="con1Tag">MACHINE CONTRACTS</span>
+            <h3 data-copy="con1Title">Parse stdout cleanly without scraping ANSI text</h3>
+            <div class="ui-kv-list">
+              <div class="ui-kv-row">
+                <span class="ui-kv-k">-o json</span>
+                <span class="ui-kv-v" data-copy="con1V1">Structured output across list, add, dup, share, prune, and root commit commands.</span>
+              </div>
+              <div class="ui-kv-row">
+                <span class="ui-kv-k" data-copy="con1K2">Exit codes</span>
+                <span class="ui-kv-v" data-copy="con1V2">0 success · 1 error · 10 no changes · 11 user canceled · 12 missing API key.</span>
+              </div>
+              <div class="ui-kv-row">
+                <span class="ui-kv-k" data-copy="con1K3">Agent Skill</span>
+                <span class="ui-kv-v" data-copy="con1V3">Ships an agent skill file teaching coding agents the exact safe worktree lifecycle.</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="compare-panel is-accent">
+            <span class="role-tag role-a" data-copy="con2Tag">HUMAN ERGONOMICS</span>
+            <h3 data-copy="con2Title">Zero-friction switching and PR review checkouts</h3>
+            <div class="ui-kv-list">
+              <div class="ui-kv-row">
+                <span class="ui-kv-k">gmc wt init</span>
+                <span class="ui-kv-v" data-copy="con2V1">Generates bash, zsh, and fish hooks so wt jumps directories directly in your active shell.</span>
+              </div>
+              <div class="ui-kv-row">
+                <span class="ui-kv-k">gmc wt pr</span>
+                <span class="ui-kv-v" data-copy="con2V2">Checks out any GitHub pull request or GitLab merge request into an isolated review worktree.</span>
+              </div>
+              <div class="ui-kv-row">
+                <span class="ui-kv-k" data-copy="con2K3">Completions</span>
+                <span class="ui-kv-v" data-copy="con2V3">Dynamic tab completion for worktree names, branches, and subcommands out of the box.</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="task-plane" class="chapter tinted" data-rail-title="Task Plane" data-rail-key="railTask">
+      <div class="chapter-inner">
+        <div class="eyebrow" data-copy="taskEyebrow">12 · MULTI-AGENT TASK PLANE (PHASE 1 SHIPPED)</div>
+        <h2 data-copy="taskTitle">Layer multi-stage agent pipelines directly on top of worktrees</h2>
+        <p class="lede"><span data-copy="taskLede1">gmc task adds a lightweight Task, Attempt, and Run control plane over your worktrees while keeping every agent interactive and auditable.</span></p>
+
+        <div class="stage-row">
+          <article class="stage-card">
+            <span class="stage-tag">STAGE 01</span>
+            <h3 data-copy="taskS1T">Plan</h3>
+            <p data-copy="taskS1B">Scope the task and inspect files inside a dedicated attempt worktree.</p>
+            <div class="stage-agent">codex</div>
+          </article>
+          <article class="stage-card">
+            <span class="stage-tag">STAGE 02</span>
+            <h3 data-copy="taskS2T">Code</h3>
+            <p data-copy="taskS2B">Implement changes in isolation without colliding with other active tasks.</p>
+            <div class="stage-agent">grok</div>
+          </article>
+          <article class="stage-card">
+            <span class="stage-tag">STAGE 03</span>
+            <h3 data-copy="taskS3T">Review</h3>
+            <p data-copy="taskS3B">Run an independent review pass against the live attempt diff.</p>
+            <div class="stage-agent">cursor-agent</div>
+          </article>
+          <article class="stage-card">
+            <span class="stage-tag">STAGE 04</span>
+            <h3 data-copy="taskS4T">Ship</h3>
+            <p data-copy="taskS4B">Prepare the commit and PR handoff after checks pass.</p>
+            <div class="stage-agent">grok</div>
+          </article>
+        </div>
+
+        <div class="invariant-strip">
+          <article class="invariant-card is-green">
+            <h3 data-copy="taskI1T">Native approval prompts stay on</h3>
+            <p data-copy="taskI1B">Built-in agent presets never pass auto-approve or sandbox-bypass flags behind your back.</p>
+          </article>
+          <article class="invariant-card">
+            <h3 data-copy="taskI2T">Isolated tmux or headless run</h3>
+            <p data-copy="taskI2B">Runs in a dedicated tmux socket or headless mode with refreshable state and dry-run garbage collection.</p>
+          </article>
+          <article class="invariant-card">
+            <h3 data-copy="taskI3T">Loopback-only local Web UI</h3>
+            <p data-copy="taskI3B">gmc task webui binds to 127.0.0.1 with per-session tokens and opens Ghostty, iTerm2, or Terminal directly.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="commit-tag" class="chapter" data-rail-title="Commit & Tag" data-rail-key="railCommit">
+      <div class="chapter-inner">
+        <div class="eyebrow" data-copy="cmEyebrow">13 · SMART COMMIT &amp; SEMVER TAG</div>
+        <h2 data-copy="cmTitle">Signal-first diff budgeting and rule-floored release tags</h2>
+        <p class="lede"><span data-copy="cmLede1">Once worktree edits are ready to land, the root gmc command drafts clean Conventional Commits and gmc tag guards SemVer releases.</span></p>
+
+        <figure class="diagram-shell">
+          <div class="diagram-scroll">
+            <a id="commit-diagram-link" href="./assets/gmc-commit-pipeline.svg" target="_blank" rel="noopener noreferrer">
+              <img id="commit-diagram-img" class="arch-svg" src="./assets/gmc-commit-pipeline.svg" alt="Commit and tag pipeline showing 4,000-byte file-priority diff truncation, LLM sanitizer, DCO sign-off, and SemVer rule floor">
+            </a>
+          </div>
+        </figure>
+
+        <div class="invariant-strip">
+          <article class="invariant-card">
+            <h3 data-copy="cmC1T">4,000-byte priority budget</h3>
+            <p data-copy="cmC1B">Keeps real source code hunks first and collapses lockfiles or vendor directories into line-count summaries instead of naive slicing.</p>
+          </article>
+          <article class="invariant-card is-green">
+            <h3 data-copy="cmC2T">Clean commits by default</h3>
+            <p data-copy="cmC2B">Strips Markdown fences and chat preambles, adds DCO sign-off by default, and accepts piped stdin diffs or issue context.</p>
+          </article>
+          <article class="invariant-card is-amber">
+            <h3 data-copy="cmC3T">Deterministic SemVer floor</h3>
+            <p data-copy="cmC3B">gmc tag computes the minimum legal version bump from commit history and rejects any lower bump suggested by a model.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="security" class="chapter spotlight" data-rail-title="Security Model" data-rail-key="railSec">
+      <div class="chapter-inner">
+        <div class="eyebrow" data-copy="secEyebrow">14 · SECURITY BOUNDARIES</div>
+        <h2 data-copy="secTitle">Untrusted repositories cannot touch your endpoints or keys</h2>
+        <p class="lede"><span data-copy="secLede1">Cloning a third-party repository should never redirect API traffic or leak local files. </span><span class="lede-accent" data-copy="secLede2">Project config uses a strict allowlist, not a denylist.</span></p>
+
+        <div class="spotlight-grid">
+          <article class="spotlight-card">
+            <div class="k" data-copy="sec1K">ALLOWLIST · 3 SAFE KEYS</div>
+            <h3 data-copy="sec1T">Project .gmc.yaml may only set role, model, and emoji</h3>
+            <p data-copy="sec1B">Every other key in a repository config is ignored with a stderr warning, so new settings never become repo-controllable by accident.</p>
+          </article>
+          <article class="spotlight-card">
+            <div class="k" data-copy="sec2K">EXFILTRATION GUARD</div>
+            <h3 data-copy="sec2T">Endpoints and prompt paths stay user-only</h3>
+            <p data-copy="sec2B">Blocking api_base and prompt_template in repo files stops malicious repos from redirecting secrets or reading local files into prompts.</p>
+          </article>
+          <article class="spotlight-card">
+            <div class="k" data-copy="sec3K">LAZY KEYRING</div>
+            <h3 data-copy="sec3T">Worktree commands never prompt OS keychain</h3>
+            <p data-copy="sec3B">Credentials are read only when an LLM command runs, prioritizing environment variables, then OS credential storage.</p>
+          </article>
+          <article class="spotlight-card">
+            <div class="k" data-copy="sec4K">ATOMIC KEY CLEANUP</div>
+            <h3 data-copy="sec4T">Saving a key migrates away from plaintext</h3>
+            <p data-copy="sec4B">Writing an API key stores it in the OS credential store first, then removes legacy plaintext fields from your config file.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="tradeoffs" class="chapter" data-rail-title="Design Trade-offs" data-rail-key="railTrade">
+      <div class="chapter-inner">
+        <div class="eyebrow" data-copy="trEyebrow">15 · DESIGN TRADE-OFFS</div>
+        <h2 data-copy="trTitle">What gmc optimizes for, and what it deliberately declines</h2>
+        <p class="lede"><span data-copy="trLede1">Every architectural decision trades magic for debuggability, speed, and zero lock-in to standard Git tooling.</span></p>
+
+        <div class="tradeoff-table-wrap">
+          <table class="tradeoff-table">
+            <thead>
+              <tr>
+                <th data-copy="trH1">Decision</th>
+                <th data-copy="trH2">Chosen Path</th>
+                <th data-copy="trH3">Alternative Declined</th>
+                <th data-copy="trH4">Decisive Reason</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-copy="trR1C1">Isolation layer</td>
+                <td data-copy="trR1C2">Native Git worktrees</td>
+                <td data-copy="trR1C3">Containers or VMs per task</td>
+                <td data-copy="trR1C4">Instant creation and full IDE, compiler, and local tool compatibility.</td>
+              </tr>
+              <tr>
+                <td data-copy="trR2C1">Runtime model</td>
+                <td data-copy="trR2C2">Single stateless Go CLI</td>
+                <td data-copy="trR2C3">Always-on background daemon</td>
+                <td data-copy="trR2C4">Zero idle memory, zero socket drift, and trivial Homebrew installation.</td>
+              </tr>
+              <tr>
+                <td data-copy="trR3C1">Rust builds</td>
+                <td data-copy="trR3C2">Per-worktree target + Kache</td>
+                <td data-copy="trR3C3">Symlinked shared target/</td>
+                <td data-copy="trR3C4">Eliminates Cargo lock contention while preserving incremental rebuild speed.</td>
+              </tr>
+              <tr>
+                <td data-copy="trR4C1">Candidate landing</td>
+                <td data-copy="trR4C2">Uncommitted diff in parent</td>
+                <td data-copy="trR4C3">Auto-commit and delete dup</td>
+                <td data-copy="trR4C4">Lets humans inspect and run final tests before rewriting Git history.</td>
+              </tr>
+              <tr>
+                <td data-copy="trR5C1">Repo config</td>
+                <td data-copy="trR5C2">3-key allowlist</td>
+                <td data-copy="trR5C3">Full repo-level override</td>
+                <td data-copy="trR5C4">Prevents untrusted repositories from reading local files or hijacking API bases.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="ecosystem" class="chapter tinted" data-rail-title="Ecosystem Fit" data-rail-key="railEco">
+      <div class="chapter-inner">
+        <div class="eyebrow" data-copy="ecoEyebrow">16 · ECOSYSTEM FIT</div>
+        <h2 data-copy="ecoTitle">Works alongside your agents, editors, terminals, and Git hosts</h2>
+        <p class="lede"><span data-copy="ecoLede1">Because gmc builds directly on standard Git worktrees and OpenAI-compatible APIs, every tool in your stack works without custom plugins.</span></p>
+
+        <div class="logo-wall" aria-label="Supported tools and ecosystem" data-label="ecoWallLabel">
+          <div class="logo-tile"><img src="./assets/logos/claude.svg" width="22" height="22" alt="Claude Code"><span>Claude Code</span></div>
+          <div class="logo-tile"><img src="./assets/logos/openai.svg" width="22" height="22" alt="Codex"><span>Codex / OpenAI</span></div>
+          <div class="logo-tile"><img src="./assets/logos/cursor.svg" width="22" height="22" alt="Cursor"><span>Cursor</span></div>
+          <div class="logo-tile"><img src="./assets/logos/opencode.svg" width="22" height="22" alt="OpenCode"><span>OpenCode</span></div>
+          <div class="logo-tile"><img src="./assets/logos/grok.svg" width="22" height="22" alt="Grok"><span>Grok</span></div>
+          <div class="logo-tile"><img src="./assets/logos/antigravity.svg" width="22" height="22" alt="Antigravity"><span>Antigravity</span></div>
+          <div class="logo-tile"><img src="./assets/logos/gemini.svg" width="22" height="22" alt="Gemini CLI"><span>Gemini CLI</span></div>
+          <div class="logo-tile"><img src="./assets/logos/copilot.svg" width="22" height="22" alt="GitHub Copilot"><span>GitHub Copilot</span></div>
+          <div class="logo-tile"><img src="./assets/logos/cline.svg" width="22" height="22" alt="Cline"><span>Cline</span></div>
+          <div class="logo-tile"><img src="./assets/logos/zed.svg" width="22" height="22" alt="Zed"><span>Zed</span></div>
+          <div class="logo-tile"><img src="./assets/logos/warp.svg" width="22" height="22" alt="Warp"><span>Warp</span></div>
+          <div class="logo-tile"><img src="./assets/logos/github.svg" width="22" height="22" alt="GitHub"><span>GitHub (gh)</span></div>
+          <div class="logo-tile"><img src="./assets/logos/gitlab.svg" width="22" height="22" alt="GitLab"><span>GitLab (glab)</span></div>
+          <div class="logo-tile"><img src="./assets/logos/rust.svg" width="22" height="22" alt="Rust"><span>Rust / Cargo</span></div>
+          <div class="logo-tile"><img src="./assets/logos/go.svg" width="22" height="22" alt="Go"><span>Go Binary</span></div>
+          <div class="logo-tile"><img src="./assets/logos/homebrew.svg" width="22" height="22" alt="Homebrew"><span>Homebrew</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="matrix-start" class="chapter" data-rail-title="Capabilities & Start" data-rail-key="railMatrix">
+      <div class="chapter-inner">
+        <div class="eyebrow" data-copy="matEyebrow">17 · CAPABILITIES &amp; QUICK START</div>
+        <h2 data-copy="matTitle">Everything built in, ready in four commands</h2>
+
+        <div class="cap-domains" aria-hidden="true">
+          <div class="cap-domain-tag tone-blue"><span class="cap-dot"></span><span data-copy="capD1">Worktree Core</span></div>
+          <div class="cap-domain-tag tone-purple"><span class="cap-dot"></span><span data-copy="capD2">Sharing &amp; Cache</span></div>
+          <div class="cap-domain-tag tone-teal"><span class="cap-dot"></span><span data-copy="capD3">Visibility &amp; Prune</span></div>
+          <div class="cap-domain-tag tone-green"><span class="cap-dot"></span><span data-copy="capD4">Agent &amp; Task Plane</span></div>
+          <div class="cap-domain-tag tone-amber"><span class="cap-dot"></span><span data-copy="capD5">Commit &amp; Security</span></div>
+        </div>
+
+        <div class="cap-matrix">
+          <div class="cap-cell tone-blue">
+            <div class="cap-head"><span class="cap-name" data-copy="cap01T">Bare &amp; Standard Repos</span></div>
+            <div class="cap-sub" data-copy="cap01S">Zero-migration .git support</div>
+          </div>
+          <div class="cap-cell tone-blue">
+            <div class="cap-head"><span class="cap-name" data-copy="cap02T">Global Root + Locks</span></div>
+            <div class="cap-sub" data-copy="cap02S">External disk safe placement</div>
+          </div>
+          <div class="cap-cell tone-blue">
+            <div class="cap-head"><span class="cap-name" data-copy="cap03T">PR Checkout</span></div>
+            <div class="cap-sub" data-copy="cap03S">GitHub PR &amp; GitLab MR trees</div>
+          </div>
+          <div class="cap-cell tone-blue">
+            <div class="cap-head"><span class="cap-name" data-copy="cap04T">Shell Switcher</span></div>
+            <div class="cap-sub" data-copy="cap04S">bash, zsh, and fish hooks</div>
+          </div>
+
+          <div class="cap-cell tone-purple">
+            <div class="cap-head"><span class="cap-name" data-copy="cap05T">Copy &amp; Link Rules</span></div>
+            <div class="cap-sub" data-copy="cap05S">Repo-family gmc-share.yml</div>
+          </div>
+          <div class="cap-cell tone-purple">
+            <div class="cap-head"><span class="cap-name" data-copy="cap06T">Build-Dir Guard</span></div>
+            <div class="cap-sub" data-copy="cap06S">Blocks linking target or dist</div>
+          </div>
+          <div class="cap-cell tone-purple">
+            <div class="cap-head"><span class="cap-name" data-copy="cap07T">Auto Rust Cache</span></div>
+            <div class="cap-sub" data-copy="cap07S">10 GiB SHA-256 Kache wiring</div>
+          </div>
+          <div class="cap-cell tone-purple">
+            <div class="cap-head"><span class="cap-name" data-copy="cap08T">Post-Create Hooks</span></div>
+            <div class="cap-sub" data-copy="cap08S">Automated workspace setup</div>
+          </div>
+
+          <div class="cap-cell tone-teal">
+            <div class="cap-head"><span class="cap-name" data-copy="cap09T">Deduped Disk Size</span></div>
+            <div class="cap-sub" data-copy="cap09S">Parallel hardlink-aware scan</div>
+          </div>
+          <div class="cap-cell tone-teal">
+            <div class="cap-head"><span class="cap-name" data-copy="cap10T">Agent Status Tags</span></div>
+            <div class="cap-sub" data-copy="cap10S">Spots Claude &amp; Codex trees</div>
+          </div>
+          <div class="cap-cell tone-teal">
+            <div class="cap-head"><span class="cap-name" data-copy="cap11T">PR-Aware Prune</span></div>
+            <div class="cap-sub" data-copy="cap11S">Catches squash-merged PRs</div>
+          </div>
+          <div class="cap-cell tone-teal">
+            <div class="cap-head"><span class="cap-name" data-copy="cap12T">Home Fleet Scan</span></div>
+            <div class="cap-sub" data-copy="cap12S">Cross-repo inventory with -A</div>
+          </div>
+
+          <div class="cap-cell tone-green">
+            <div class="cap-head"><span class="cap-name" data-copy="cap13T">Parallel Dup</span></div>
+            <div class="cap-sub" data-copy="cap13S">Fan out candidate worktrees</div>
+          </div>
+          <div class="cap-cell tone-green">
+            <div class="cap-head"><span class="cap-name" data-copy="cap14T">Dry-Run Promote</span></div>
+            <div class="cap-sub" data-copy="cap14S">Verified 3-way binary apply</div>
+          </div>
+          <div class="cap-cell tone-green">
+            <div class="cap-head"><span class="cap-name" data-copy="cap15T">JSON &amp; Exit Codes</span></div>
+            <div class="cap-sub" data-copy="cap15S">Stable agent automation API</div>
+          </div>
+          <div class="cap-cell tone-green">
+            <div class="cap-head"><span class="cap-name" data-copy="cap16T">Task Plane &amp; Web UI</span></div>
+            <div class="cap-sub" data-copy="cap16S">4-stage runs + loopback UI</div>
+          </div>
+
+          <div class="cap-cell tone-amber">
+            <div class="cap-head"><span class="cap-name" data-copy="cap17T">4 KB Priority Diff</span></div>
+            <div class="cap-sub" data-copy="cap17S">Source hunks ahead of locks</div>
+          </div>
+          <div class="cap-cell tone-amber">
+            <div class="cap-head"><span class="cap-name" data-copy="cap18T">Rule-Floored Tag</span></div>
+            <div class="cap-sub" data-copy="cap18S">Deterministic SemVer guard</div>
+          </div>
+          <div class="cap-cell tone-amber">
+            <div class="cap-head"><span class="cap-name" data-copy="cap19T">Repo Allowlist</span></div>
+            <div class="cap-sub" data-copy="cap19S">Blocks untrusted endpoints</div>
+          </div>
+          <div class="cap-cell tone-amber">
+            <div class="cap-head"><span class="cap-name" data-copy="cap20T">Lazy OS Keyring</span></div>
+            <div class="cap-sub" data-copy="cap20S">Zero keychain prompts for wt</div>
+          </div>
+        </div>
+
+        <div class="quickstart-compact">
+          <div class="qs-step is-primary">
+            <div class="qs-head"><span class="qs-num">01</span><h3 data-copy="qs1Title">Install binary</h3></div>
+            <code class="cmd-inline">brew install samzong/tap/gmc</code>
+          </div>
+          <div class="qs-step">
+            <div class="qs-head"><span class="qs-num">02</span><h3 data-copy="qs2Title">Enable shell hook</h3></div>
+            <code class="cmd-inline">eval "$(gmc wt init zsh)"</code>
+          </div>
+          <div class="qs-step">
+            <div class="qs-head"><span class="qs-num">03</span><h3 data-copy="qs3Title">Clone &amp; branch</h3></div>
+            <code class="cmd-inline">gmc wt add feat/auth --sync</code>
+          </div>
+          <div class="qs-step">
+            <div class="qs-head"><span class="qs-num">04</span><h3 data-copy="qs4Title">Prune merged PRs</h3></div>
+            <code class="cmd-inline">gmc wt prune --pr-aware</code>
+          </div>
+        </div>
+
+        <div class="tip-callout">
+          <strong data-copy="qsTipHead">oh-my-zsh tip:</strong>
+          <span data-copy="qsTipBody">The oh-my-zsh git plugin defines a gmc alias for git merge --continue. Add</span>
+          <code>unalias gmc 2&gt;/dev/null</code>
+          <span data-copy="qsTipTail">to ~/.zshrc after loading oh-my-zsh.</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="opensource" class="chapter tinted" data-rail-title="Open Source" data-rail-key="railOss">
+      <div class="chapter-inner">
+        <div class="eyebrow" data-copy="ossEyebrow">18 · OPEN SOURCE</div>
+        <h2 data-copy="ossTitle">MIT open source, built for fast local Git workflows</h2>
+        <p class="lede"><span data-copy="ossLede1">Inspect the source, read the public CLI contracts, or star the repository on GitHub.</span></p>
+
+        <div class="oss-layout">
+          <div class="oss-hero-card">
+            <div class="oss-hero-main">
+              <div class="oss-pill-row">
+                <span class="oss-pill">MACOS · LINUX · WINDOWS</span>
+                <span class="oss-pill">HOMEBREW · GO</span>
+              </div>
+              <div class="oss-repo-head">
+                <img class="oss-repo-logo" src="./assets/favicon.svg" width="36" height="36" alt="gmc logo">
+                <h3>samzong/gmc</h3>
+              </div>
+              <p class="oss-desc" data-copy="ossDesc">Single Go binary for parallel Git worktree management, safe file sharing, zero-config Rust caching, multi-agent task runs, and smart commits.</p>
+
+              <div class="oss-quick-links">
+                <a href="https://github.com/samzong/gmc/blob/main/README.md" target="_blank" rel="noopener noreferrer" data-copy="ossLinkReadme">README</a>
+                <span aria-hidden="true">·</span>
+                <a href="https://github.com/samzong/gmc/blob/main/docs/public-contracts.md" target="_blank" rel="noopener noreferrer" data-copy="ossLinkContracts">Public Contracts</a>
+                <span aria-hidden="true">·</span>
+                <a href="https://gmc.samzong.me" target="_blank" rel="noopener noreferrer" data-copy="ossLinkDocs">Documentation</a>
+                <span aria-hidden="true">·</span>
+                <a href="https://github.com/samzong/gmc/issues" target="_blank" rel="noopener noreferrer" data-copy="ossLinkIssues">Issues</a>
+              </div>
+            </div>
+
+            <div class="oss-cta-row">
+              <a class="oss-btn-star" href="https://github.com/samzong/gmc" target="_blank" rel="noopener noreferrer" data-copy="ossStar">★ Star on GitHub</a>
+              <a class="oss-btn-release" href="https://github.com/samzong/gmc/releases/latest" target="_blank" rel="noopener noreferrer" data-copy="ossReleases">Releases ↗</a>
+            </div>
+          </div>
+
+          <div class="oss-qr-card">
+            <a class="oss-qr-frame" href="https://github.com/samzong/gmc" target="_blank" rel="noopener noreferrer">
+              <img src="./assets/gmc-github-qr.svg" width="140" height="140" alt="QR code linking to https://github.com/samzong/gmc">
+            </a>
+            <span class="oss-qr-label" data-copy="ossQrLabel">SCAN FOR GITHUB</span>
+            <span class="oss-qr-sub" data-copy="ossQrSub">github.com/samzong/gmc</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

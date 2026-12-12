@@ -1,0 +1,3 @@
+docs/gmc-overview/** linguist-documentation
+docs/gmc-overview/assets/theme/** linguist-vendored
+docs/gmc-overview/llms.txt linguist-generated

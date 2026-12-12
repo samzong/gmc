@@ -95,6 +95,8 @@ When CLI help or flags change:
 
 Hand-editing man pages will be overwritten on the next `make man` and creates drift from the actual CLI.
 
+`docs/gmc-overview/` is an external briefing snapshot, not per-PR live documentation. Routine feature and fix pull requests do not need to update it. Refresh it before talks or minor and major releases by inspecting `git log <gmc-snapshot-commit>..HEAD --stat`, where `gmc-snapshot-commit` is recorded in `docs/gmc-overview/index.html`.
+
 ## Config and runtime facts
 
 Do not assume legacy paths or removed config keys.
