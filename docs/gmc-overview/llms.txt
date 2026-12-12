@@ -68,7 +68,7 @@ gmc wt add feat/auth --sync
 
 Copies local env files, symlinks safe directories, and blocks linking build folders that would corrupt builds.
 
-gmc wt share .env --strategy copy
+gmc wt share add .env --strategy copy
 
 03 · OBSERVE
 
@@ -76,7 +76,7 @@ gmc wt share .env --strategy copy
 
 Shows hardlink-deduped disk usage, agent-owned checkouts, and cached GitHub or GitLab PR status in one table.
 
-gmc wt list --pr --diff-base
+gmc wt list --pr --diff-base main
 
 04 · PRUNE
 
@@ -258,7 +258,7 @@ MACHINE CONTRACTS
 
 -o json Structured output across list, add, dup, share, prune, and root commit commands.
 
-Exit codes 0 success · 1 error · 10 no changes · 11 user canceled · 12 missing API key.
+Exit codes 0 success · 1 error · 10 no staged changes · 11 not a Git repo · 12 LLM error.
 
 Agent Skill Ships an agent skill file teaching coding agents the exact safe worktree lifecycle.
 
@@ -268,7 +268,7 @@ HUMAN ERGONOMICS
 
 gmc wt init Generates bash, zsh, and fish hooks so wt jumps directories directly in your active shell.
 
-gmc wt pr Checks out any GitHub pull request or GitLab merge request into an isolated review worktree.
+gmc wt pr-review Checks out any GitHub pull request into an isolated review worktree.
 
 Completions Dynamic tab completion for worktree names, branches, and subcommands out of the box.
 
@@ -448,7 +448,7 @@ External disk safe placement
 
 PR Checkout
 
-GitHub PR & GitLab MR trees
+Isolated GitHub PR review trees
 
 Shell Switcher
 

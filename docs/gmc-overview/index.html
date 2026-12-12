@@ -137,13 +137,13 @@
             <span class="stage-tag" data-copy="pipe2Tag">02 · SHARE</span>
             <h3 data-copy="pipe2Title">Sync ignored files safely</h3>
             <p data-copy="pipe2Body">Copies local env files, symlinks safe directories, and blocks linking build folders that would corrupt builds.</p>
-            <div class="stage-agent">gmc wt share .env --strategy copy</div>
+            <div class="stage-agent">gmc wt share add .env --strategy copy</div>
           </article>
           <article class="stage-card">
             <span class="stage-tag" data-copy="pipe3Tag">03 · OBSERVE</span>
             <h3 data-copy="pipe3Title">Inspect fleet and PRs</h3>
             <p data-copy="pipe3Body">Shows hardlink-deduped disk usage, agent-owned checkouts, and cached GitHub or GitLab PR status in one table.</p>
-            <div class="stage-agent">gmc wt list --pr --diff-base</div>
+            <div class="stage-agent">gmc wt list --pr --diff-base main</div>
           </article>
           <article class="stage-card">
             <span class="stage-tag" data-copy="pipe4Tag">04 · PRUNE</span>
@@ -429,7 +429,7 @@
               </div>
               <div class="ui-kv-row">
                 <span class="ui-kv-k" data-copy="con1K2">Exit codes</span>
-                <span class="ui-kv-v" data-copy="con1V2">0 success · 1 error · 10 no changes · 11 user canceled · 12 missing API key.</span>
+                <span class="ui-kv-v" data-copy="con1V2">0 success · 1 error · 10 no staged changes · 11 not a Git repo · 12 LLM error.</span>
               </div>
               <div class="ui-kv-row">
                 <span class="ui-kv-k" data-copy="con1K3">Agent Skill</span>
@@ -447,8 +447,8 @@
                 <span class="ui-kv-v" data-copy="con2V1">Generates bash, zsh, and fish hooks so wt jumps directories directly in your active shell.</span>
               </div>
               <div class="ui-kv-row">
-                <span class="ui-kv-k">gmc wt pr</span>
-                <span class="ui-kv-v" data-copy="con2V2">Checks out any GitHub pull request or GitLab merge request into an isolated review worktree.</span>
+                <span class="ui-kv-k">gmc wt pr-review</span>
+                <span class="ui-kv-v" data-copy="con2V2">Checks out any GitHub pull request into an isolated review worktree.</span>
               </div>
               <div class="ui-kv-row">
                 <span class="ui-kv-k" data-copy="con2K3">Completions</span>
@@ -676,7 +676,7 @@
           </div>
           <div class="cap-cell tone-blue">
             <div class="cap-head"><span class="cap-name" data-copy="cap03T">PR Checkout</span></div>
-            <div class="cap-sub" data-copy="cap03S">GitHub PR &amp; GitLab MR trees</div>
+            <div class="cap-sub" data-copy="cap03S">Isolated GitHub PR review trees</div>
           </div>
           <div class="cap-cell tone-blue">
             <div class="cap-head"><span class="cap-name" data-copy="cap04T">Shell Switcher</span></div>
