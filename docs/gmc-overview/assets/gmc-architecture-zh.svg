@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-blueprint-diagram="true" viewBox="0 0 1360 800" role="img" aria-labelledby="gmc-arch-zh-title gmc-arch-zh-desc" font-family="MiSans, 'PingFang SC', 'Hiragino Sans GB', Inter, -apple-system, sans-serif" text-rendering="geometricPrecision">
+  <title id="gmc-arch-zh-title">gmc 系统总架构</title>
+  <desc id="gmc-arch-zh-desc">gmc 三层本地优先架构图：开发者、并行 AI Agent 与脚本入口经由严格流分离的薄 CLI 层进入单一 Go 二进制内的工作树核心引擎、本地任务控制面和提交安全引擎，状态全部落在 Git 公共目录、受锁保护的全局工作树根目录与系统钥匙串中。</desc>
+  <defs>
+    <pattern id="gmc-azh-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#94a3b8" opacity="0.22"/>
+    </pattern>
+    <marker id="gmc-azh-arr-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#334155"/>
+    </marker>
+    <marker id="gmc-azh-arr-ind" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#3b2fb0"/>
+    </marker>
+    <marker id="gmc-azh-arr-grn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#0a7a4e"/>
+    </marker>
+    <marker id="gmc-azh-arr-amb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#9e5c00"/>
+    </marker>
+    <style>
+      .kicker { font-size: 12px; font-weight: 700; letter-spacing: 1.2px; fill: #3b2fb0; font-family: 'JetBrains Mono', MiSans, monospace; }
+      .title { font-size: 23px; font-weight: 700; fill: #0a0a0f; }
+      .subtitle { font-size: 13.5px; font-weight: 500; fill: #4a4a57; }
+      .plane-title { font-size: 15px; font-weight: 700; fill: #0a0a0f; }
+      .box-title { font-size: 14.5px; font-weight: 700; }
+      .sub-h { font-size: 12.5px; font-weight: 700; fill: #0a0a0f; }
+      .body { font-size: 11.8px; font-weight: 400; fill: #334155; }
+      .mono { font-size: 11.2px; font-weight: 600; font-family: 'JetBrains Mono', MiSans, monospace; }
+      .conn { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <rect width="1360" height="800" fill="#ffffff"/>
+  <rect width="1360" height="800" fill="url(#gmc-azh-dots)"/>
+  <path d="M36 24H1324" stroke="#0a0a0f" stroke-width="3" stroke-linecap="round"/>
+
+  <text x="36" y="50" class="kicker">GMC · 系统总架构</text>
+  <text x="36" y="82" class="title">严格单向分层的 CLI 架构，状态紧贴 Git 公共目录</text>
+  <text x="36" y="106" class="subtitle">单一 Go 二进制将工作树核心引擎、任务控制面与智能提交隔离在命令行边界之后，零云端绑定</text>
+
+  <g id="gmc-azh-callers" data-bp-node="callers" data-bp-label="开发者、并行 AI Agent 与脚本入口">
+    <rect x="36" y="128" width="1288" height="110" rx="14" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+    <text x="56" y="154" class="plane-title">1. 调用入口</text>
+
+    <rect x="56" y="168" width="390" height="54" rx="10" fill="#f5f6fa" stroke="#64748b" stroke-width="1.2"/>
+    <text x="72" y="190" class="sub-h">终端开发者</text>
+    <text x="72" y="210" class="body">zsh / bash / fish · 交互切换工作树 · 本地看板</text>
+
+    <rect x="468" y="168" width="406" height="54" rx="10" fill="#f5f6fa" stroke="#64748b" stroke-width="1.2"/>
+    <text x="484" y="190" class="sub-h">并行 AI 编码工具</text>
+    <text x="484" y="210" class="body">Claude Code · Codex · Cursor · OpenCode · Grok · 捆绑 Skill</text>
+
+    <rect x="896" y="168" width="408" height="54" rx="10" fill="#f5f6fa" stroke="#64748b" stroke-width="1.2"/>
+    <text x="912" y="190" class="sub-h">自动化脚本与 CI</text>
+    <text x="912" y="210" class="body">-o json 纯净数据流 · 管道 stdin 差异 · GitHub Action</text>
+  </g>
+
+  <line x1="250" y1="238" x2="250" y2="274" class="conn" stroke="#334155" marker-end="url(#gmc-azh-arr-ink)"/>
+  <line x1="670" y1="238" x2="670" y2="274" class="conn" stroke="#3b2fb0" marker-end="url(#gmc-azh-arr-ind)"/>
+  <line x1="1100" y1="238" x2="1100" y2="274" class="conn" stroke="#334155" marker-end="url(#gmc-azh-arr-ink)"/>
+
+  <g id="gmc-azh-binary" data-bp-node="binary" data-bp-label="单一 Go 二进制：薄 CLI 边界与核心引擎">
+    <rect x="36" y="278" width="1288" height="314" rx="16" fill="#f5f6fa" stroke="#0a0a0f" stroke-width="2"/>
+    <text x="58" y="306" class="plane-title">2. 单一 Go 二进制（薄命令边界 -&gt; 独立核心引擎）</text>
+
+    <g id="gmc-azh-cli" data-bp-node="cli-boundary" data-bp-label="CLI 边界与流分离契约">
+      <rect x="56" y="320" width="1248" height="44" rx="10" fill="#ffffff" stroke="#3b2fb0" stroke-width="1.5"/>
+      <text x="74" y="347" class="sub-h" fill="#271e80">命令边界：</text>
+      <text x="150" y="347" class="body">严格参数校验  ·  数据与 JSON 走 stdout  ·  进度与告警走 stderr  ·  结构化退出码 0 / 1 / 10 / 11 / 12</text>
+    </g>
+
+    <g id="gmc-azh-wt" data-bp-node="worktree-engine" data-bp-label="gmc wt 核心工作树引擎">
+      <rect x="56" y="378" width="444" height="196" rx="12" fill="#eceafe" stroke="#3b2fb0" stroke-width="1.8"/>
+      <text x="74" y="405" class="box-title" fill="#271e80">核心主面：gmc wt 工作树引擎</text>
+      <line x1="74" y1="418" x2="482" y2="418" stroke="#c7c2fa" stroke-width="1"/>
+      <text x="74" y="441" class="sub-h">拓扑发现与生命周期</text>
+      <text x="74" y="460" class="body">兼容 .bare 克隆与普通仓，覆盖 add / switch / sync / remove</text>
+      <text x="74" y="486" class="sub-h">环境准备与并行赛马</text>
+      <text x="74" y="505" class="body">两层共享规则、构建目录软链拦截、Rust 缓存、dup 与 promote</text>
+      <text x="74" y="531" class="sub-h">全局可观测与安全清理</text>
+      <text x="74" y="550" class="body">跨仓扫描、硬链接去重空间统计、PR 状态查询与感知清理</text>
+    </g>
+
+    <g id="gmc-azh-task" data-bp-node="task-engine" data-bp-label="gmc task 本地任务控制面">
+      <rect x="520" y="378" width="382" height="196" rx="12" fill="#ecf8f2" stroke="#0a7a4e" stroke-width="1.5"/>
+      <text x="538" y="405" class="box-title" fill="#065f3d">本地任务控制面（gmc task）</text>
+      <line x1="538" y1="418" x2="884" y2="418" stroke="#86c9a9" stroke-width="1"/>
+      <text x="538" y="441" class="sub-h">三层仓库家族账本</text>
+      <text x="538" y="460" class="body">Task -&gt; Attempt -&gt; Run 状态快照与只增事件日志</text>
+      <text x="538" y="486" class="sub-h">内置多阶段工作流</text>
+      <text x="538" y="505" class="body">plan -&gt; code -&gt; review -&gt; ship，完整保留各工具审批边界</text>
+      <text x="538" y="531" class="sub-h">隔离运行时与本机看板</text>
+      <text x="538" y="550" class="body">独立 tmux 通道、无头命令日志记录与回环 WebUI</text>
+    </g>
+
+    <g id="gmc-azh-commit" data-bp-node="commit-engine" data-bp-label="智能提交、发版与安全防线">
+      <rect x="922" y="378" width="382" height="196" rx="12" fill="#fff7ed" stroke="#9e5c00" stroke-width="1.5"/>
+      <text x="940" y="405" class="box-title" fill="#7c2d12">提交、打标与信任防线</text>
+      <line x1="940" y1="418" x2="1286" y2="418" stroke="#e8c588" stroke-width="1"/>
+      <text x="940" y="441" class="sub-h">代码优先截断与输出清洗</text>
+      <text x="940" y="460" class="body">4,000 字节先保业务差异，自动剥离围栏与寒暄前缀</text>
+      <text x="940" y="486" class="sub-h">规则兜底的 SemVer 建议</text>
+      <text x="940" y="505" class="body">拦截模型给出低于确定性规则底线的版本号</text>
+      <text x="940" y="531" class="sub-h">零信任仓库配置隔离</text>
+      <text x="940" y="550" class="body">.gmc.yaml 仅放行 3 键，按需惰性读取系统钥匙串</text>
+    </g>
+  </g>
+
+  <line x1="278" y1="592" x2="278" y2="634" class="conn" stroke="#3b2fb0" marker-end="url(#gmc-azh-arr-ind)"/>
+  <line x1="710" y1="592" x2="710" y2="634" class="conn" stroke="#0a7a4e" marker-end="url(#gmc-azh-arr-grn)"/>
+  <line x1="1113" y1="592" x2="1113" y2="634" class="conn" stroke="#9e5c00" marker-end="url(#gmc-azh-arr-amb)"/>
+
+  <g id="gmc-azh-storage" data-bp-node="storage" data-bp-label="本地持久化与系统边界">
+    <rect x="36" y="638" width="420" height="126" rx="12" fill="#ffffff" stroke="#3b2fb0" stroke-width="1.6"/>
+    <text x="54" y="665" class="box-title" fill="#271e80">3A. Git 公共目录</text>
+    <text x="54" y="689" class="body">· 仓库家族共享规则：gmc-share.yml</text>
+    <text x="54" y="710" class="body">· 任务账本与只增事件日志：gmc-tasks/</text>
+    <text x="54" y="732" class="mono" fill="#271e80">归属整个仓库家族，不污染任意业务分支</text>
+
+    <rect x="478" y="638" width="414" height="126" rx="12" fill="#ffffff" stroke="#0a7a4e" stroke-width="1.6"/>
+    <text x="496" y="665" class="box-title" fill="#065f3d">3B. 全局工作树根目录与外置盘</text>
+    <text x="496" y="689" class="body">· &lt;root&gt;/&lt;owner&gt;/&lt;repo&gt;/&lt;repo&gt;--&lt;name&gt;</text>
+    <text x="496" y="710" class="body">· 原生 Git --lock 保护拔盘后的工作树元数据</text>
+    <text x="496" y="732" class="mono" fill="#065f3d">外置根不可用时发出告警并回退至仓库默认位置</text>
+
+    <rect x="914" y="638" width="410" height="126" rx="12" fill="#ffffff" stroke="#9e5c00" stroke-width="1.6"/>
+    <text x="932" y="665" class="box-title" fill="#7c2d12">3C. 系统钥匙串与 XDG 本地缓存</text>
+    <text x="932" y="689" class="body">· macOS 钥匙串 / Linux Secret Service / Windows 凭据</text>
+    <text x="932" y="710" class="body">· XDG Rust Kache 依赖缓存上限 10 GiB</text>
+    <text x="932" y="732" class="mono" fill="#7c2d12">所有 gmc wt 命令均不触碰系统凭据库</text>
+  </g>
+</svg>

@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-blueprint-diagram="true" viewBox="0 0 1360 800" role="img" aria-labelledby="gmc-arch-en-title gmc-arch-en-desc" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', system-ui, sans-serif" text-rendering="geometricPrecision">
+  <title id="gmc-arch-en-title">gmc System Architecture</title>
+  <desc id="gmc-arch-en-desc">Three-plane local-first architecture showing developer, agent, and CI callers entering a single Go binary with a strict CLI boundary, worktree primary engine, task control plane, commit and security guards, and local Git common-dir and OS keyring persistence.</desc>
+  <defs>
+    <pattern id="gmc-aen-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#94a3b8" opacity="0.22"/>
+    </pattern>
+    <marker id="gmc-aen-arr-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#334155"/>
+    </marker>
+    <marker id="gmc-aen-arr-ind" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#3b2fb0"/>
+    </marker>
+    <marker id="gmc-aen-arr-grn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#0a7a4e"/>
+    </marker>
+    <marker id="gmc-aen-arr-amb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#9e5c00"/>
+    </marker>
+    <style>
+      .kicker { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; fill: #3b2fb0; font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .title { font-size: 23px; font-weight: 700; fill: #0a0a0f; }
+      .subtitle { font-size: 13.5px; font-weight: 500; fill: #4a4a57; }
+      .plane-title { font-size: 15px; font-weight: 700; fill: #0a0a0f; }
+      .box-title { font-size: 14.5px; font-weight: 700; }
+      .sub-h { font-size: 12.5px; font-weight: 700; fill: #0a0a0f; }
+      .body { font-size: 11.5px; font-weight: 400; fill: #334155; }
+      .mono { font-size: 11.2px; font-weight: 600; font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .conn { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <rect width="1360" height="800" fill="#ffffff"/>
+  <rect width="1360" height="800" fill="url(#gmc-aen-dots)"/>
+  <path d="M36 24H1324" stroke="#0a0a0f" stroke-width="3" stroke-linecap="round"/>
+
+  <text x="36" y="50" class="kicker">GMC · SYSTEM ARCHITECTURE</text>
+  <text x="36" y="82" class="title">Unidirectional CLI layers over Git-native repository state</text>
+  <text x="36" y="106" class="subtitle">One Go binary isolates worktree orchestration, task supervision, and AI commits from CLI flags and formatting</text>
+
+  <g id="gmc-aen-callers" data-bp-node="callers" data-bp-label="Human, AI Agent, and CI Callers">
+    <rect x="36" y="128" width="1288" height="110" rx="14" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+    <text x="56" y="154" class="plane-title">1. Callers and Entry Points</text>
+
+    <rect x="56" y="168" width="390" height="54" rx="10" fill="#f5f6fa" stroke="#64748b" stroke-width="1.2"/>
+    <text x="72" y="190" class="sub-h">Developers in Terminal</text>
+    <text x="72" y="210" class="body">zsh · bash · fish · interactive switch · local Kanban board</text>
+
+    <rect x="468" y="168" width="406" height="54" rx="10" fill="#f5f6fa" stroke="#64748b" stroke-width="1.2"/>
+    <text x="484" y="190" class="sub-h">Parallel AI Coding Agents</text>
+    <text x="484" y="210" class="body">Claude Code · Codex · Cursor · OpenCode · Grok · bundled Skill</text>
+
+    <rect x="896" y="168" width="408" height="54" rx="10" fill="#f5f6fa" stroke="#64748b" stroke-width="1.2"/>
+    <text x="912" y="190" class="sub-h">Scripts and CI Pipelines</text>
+    <text x="912" y="210" class="body">Structured -o json stdout · piped stdin diffs · GitHub Action</text>
+  </g>
+
+  <line x1="250" y1="238" x2="250" y2="274" class="conn" stroke="#334155" marker-end="url(#gmc-aen-arr-ink)"/>
+  <line x1="670" y1="238" x2="670" y2="274" class="conn" stroke="#3b2fb0" marker-end="url(#gmc-aen-arr-ind)"/>
+  <line x1="1100" y1="238" x2="1100" y2="274" class="conn" stroke="#334155" marker-end="url(#gmc-aen-arr-ink)"/>
+
+  <g id="gmc-aen-binary" data-bp-node="binary" data-bp-label="Single Go Binary: CLI Boundary and Core Engines">
+    <rect x="36" y="278" width="1288" height="314" rx="16" fill="#f5f6fa" stroke="#0a0a0f" stroke-width="2"/>
+    <text x="58" y="306" class="plane-title">2. Single Go Binary (Thin CLI Boundary -&gt; Pure Core Engines)</text>
+
+    <g id="gmc-aen-cli" data-bp-node="cli-boundary" data-bp-label="CLI Boundary and Stream Discipline">
+      <rect x="56" y="320" width="1248" height="44" rx="10" fill="#ffffff" stroke="#3b2fb0" stroke-width="1.5"/>
+      <text x="74" y="347" class="sub-h" fill="#271e80">CLI Layer:</text>
+      <text x="152" y="347" class="body">Strict argument validation  ·  Data and JSON on stdout  ·  Progress and warnings on stderr  ·  Exit codes 0, 1, 10, 11, 12</text>
+    </g>
+
+    <g id="gmc-aen-wt" data-bp-node="worktree-engine" data-bp-label="gmc wt Primary Worktree Engine">
+      <rect x="56" y="378" width="444" height="196" rx="12" fill="#eceafe" stroke="#3b2fb0" stroke-width="1.8"/>
+      <text x="74" y="405" class="box-title" fill="#271e80">Primary Surface: gmc wt Engine</text>
+      <line x1="74" y1="418" x2="482" y2="418" stroke="#c7c2fa" stroke-width="1"/>
+      <text x="74" y="441" class="sub-h">Topology and Lifecycle</text>
+      <text x="74" y="460" class="body">Bare clone or existing repo discovery, add, switch, sync, remove</text>
+      <text x="74" y="486" class="sub-h">Environment Preparation and Racing</text>
+      <text x="74" y="505" class="body">Two-tier share rules, build-dir link ban, Rust Kache, dup and promote</text>
+      <text x="74" y="531" class="sub-h">Visibility and Safe Cleanup</text>
+      <text x="74" y="550" class="body">Home-wide list, deduped disk sizes, gh/glab PR status, PR-aware prune</text>
+    </g>
+
+    <g id="gmc-aen-task" data-bp-node="task-engine" data-bp-label="gmc task Local Control Plane">
+      <rect x="520" y="378" width="382" height="196" rx="12" fill="#ecf8f2" stroke="#0a7a4e" stroke-width="1.5"/>
+      <text x="538" y="405" class="box-title" fill="#065f3d">Task Control Plane (gmc task)</text>
+      <line x1="538" y1="418" x2="884" y2="418" stroke="#86c9a9" stroke-width="1"/>
+      <text x="538" y="441" class="sub-h">Durable Repo-Family Model</text>
+      <text x="538" y="460" class="body">Task -&gt; Attempt -&gt; Run snapshots plus append-only event log</text>
+      <text x="538" y="486" class="sub-h">Built-In Multi-Step Workflow</text>
+      <text x="538" y="505" class="body">plan -&gt; code -&gt; review -&gt; ship keeping agent approvals intact</text>
+      <text x="538" y="531" class="sub-h">Isolated Runtimes and Board</text>
+      <text x="538" y="550" class="body">Dedicated tmux socket, headless run logs, loopback WebUI</text>
+    </g>
+
+    <g id="gmc-aen-commit" data-bp-node="commit-engine" data-bp-label="Commit, Tag, and Trust Guard Engine">
+      <rect x="922" y="378" width="382" height="196" rx="12" fill="#fff7ed" stroke="#9e5c00" stroke-width="1.5"/>
+      <text x="940" y="405" class="box-title" fill="#7c2d12">Commit, Tag, and Trust Guard</text>
+      <line x1="940" y1="418" x2="1286" y2="418" stroke="#e8c588" stroke-width="1"/>
+      <text x="940" y="441" class="sub-h">Smart Diff Truncation and Sanitizer</text>
+      <text x="940" y="460" class="body">4,000-byte code-first budget; strips fences and preambles</text>
+      <text x="940" y="486" class="sub-h">Rule-Floored SemVer Tagging</text>
+      <text x="940" y="505" class="body">Blocks LLM version suggestions lower than deterministic rules</text>
+      <text x="940" y="531" class="sub-h">Zero-Trust Config Isolation</text>
+      <text x="940" y="550" class="body">3-key .gmc.yaml allowlist; lazy OS keyring credential lookup</text>
+    </g>
+  </g>
+
+  <line x1="278" y1="592" x2="278" y2="634" class="conn" stroke="#3b2fb0" marker-end="url(#gmc-aen-arr-ind)"/>
+  <line x1="710" y1="592" x2="710" y2="634" class="conn" stroke="#0a7a4e" marker-end="url(#gmc-aen-arr-grn)"/>
+  <line x1="1113" y1="592" x2="1113" y2="634" class="conn" stroke="#9e5c00" marker-end="url(#gmc-aen-arr-amb)"/>
+
+  <g id="gmc-aen-storage" data-bp-node="storage" data-bp-label="Local Persistence and System Boundaries">
+    <rect x="36" y="638" width="420" height="126" rx="12" fill="#ffffff" stroke="#3b2fb0" stroke-width="1.6"/>
+    <text x="54" y="665" class="box-title" fill="#271e80">3A. Git Common Directory</text>
+    <text x="54" y="689" class="body">· Shared repo-family config: gmc-share.yml</text>
+    <text x="54" y="710" class="body">· Task ledger and append-only events: gmc-tasks/</text>
+    <text x="54" y="732" class="mono" fill="#271e80">Belongs to the repo family, never one branch</text>
+
+    <rect x="478" y="638" width="414" height="126" rx="12" fill="#ffffff" stroke="#0a7a4e" stroke-width="1.6"/>
+    <text x="496" y="665" class="box-title" fill="#065f3d">3B. Global Worktree Root &amp; Disks</text>
+    <text x="496" y="689" class="body">· &lt;root&gt;/&lt;owner&gt;/&lt;repo&gt;/&lt;repo&gt;--&lt;name&gt;</text>
+    <text x="496" y="710" class="body">· Native Git --lock shields offline external SSDs</text>
+    <text x="496" y="732" class="mono" fill="#065f3d">Falls back safely when external root is missing</text>
+
+    <rect x="914" y="638" width="410" height="126" rx="12" fill="#ffffff" stroke="#9e5c00" stroke-width="1.6"/>
+    <text x="932" y="665" class="box-title" fill="#7c2d12">3C. OS Keyring &amp; XDG Local Cache</text>
+    <text x="932" y="689" class="body">· macOS Keychain, Linux Secret Service, WinCred</text>
+    <text x="932" y="710" class="body">· XDG Rust Kache store capped at 10 GiB</text>
+    <text x="932" y="732" class="mono" fill="#7c2d12">gmc wt commands never prompt for credentials</text>
+  </g>
+</svg>

@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-blueprint-diagram="true" viewBox="0 0 1360 600" role="img" aria-labelledby="gmc-dp-en-title gmc-dp-en-desc" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', system-ui, sans-serif" text-rendering="geometricPrecision">
+  <title id="gmc-dp-en-title">Parallel Dup and Promote Flow</title>
+  <desc id="gmc-dp-en-desc">Three-stage parallel agent workflow: fan out three candidate worktrees with copied task files, run different coding agents concurrently, pre-check the winning candidate with three-way apply in a temporary detached checkout, and land uncommitted changes cleanly in the parent worktree.</desc>
+  <defs>
+    <pattern id="gmc-dpen-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#94a3b8" opacity="0.22"/>
+    </pattern>
+    <marker id="gmc-dpen-arr-ind" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#3b2fb0"/>
+    </marker>
+    <marker id="gmc-dpen-arr-grn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#0a7a4e"/>
+    </marker>
+    <marker id="gmc-dpen-arr-sl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#64748b"/>
+    </marker>
+    <style>
+      .kicker { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; fill: #3b2fb0; font-family: 'JetBrains Mono', ui-monospace, monospace; }
+      .title { font-size: 22px; font-weight: 700; fill: #0a0a0f; }
+      .subtitle { font-size: 13px; font-weight: 500; fill: #4a4a57; }
+      .step-k { font-size: 11px; font-weight: 700; letter-spacing: 1px; font-family: 'JetBrains Mono', ui-monospace, monospace; }
+      .box-t { font-size: 14.5px; font-weight: 700; }
+      .sub-h { font-size: 12.5px; font-weight: 700; fill: #0a0a0f; }
+      .body { font-size: 11.5px; font-weight: 400; fill: #334155; }
+      .mono { font-size: 11px; font-weight: 600; font-family: 'JetBrains Mono', ui-monospace, monospace; }
+      .conn { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <rect width="1360" height="600" fill="#ffffff"/>
+  <rect width="1360" height="600" fill="url(#gmc-dpen-dots)"/>
+  <path d="M36 24H1324" stroke="#0a0a0f" stroke-width="3" stroke-linecap="round"/>
+
+  <text x="36" y="50" class="kicker">GMC WT DUP -&gt; GMC WT PROMOTE · PARALLEL BAKE-OFF</text>
+  <text x="36" y="80" class="title">Fan out parallel candidates, pre-test three-way apply, land uncommitted</text>
+  <text x="36" y="102" class="subtitle">Different coding agents race on isolated branches while your parent worktree stays clean until you choose the winner</text>
+
+  <g id="gmc-dpen-parent" data-bp-node="parent" data-bp-label="Parent Worktree and Task File">
+    <rect x="36" y="198" width="246" height="218" rx="14" fill="#f5f6fa" stroke="#334155" stroke-width="1.6"/>
+    <text x="54" y="226" class="step-k" fill="#3b2fb0">01 · PARENT TREE</text>
+    <text x="54" y="252" class="box-t" fill="#0a0a0f">Clean Base Checkout</text>
+    <text x="54" y="276" class="body">Branch: main (or feature)</text>
+    <text x="54" y="296" class="body">Task brief: spec.md</text>
+    <rect x="54" y="316" width="210" height="50" rx="8" fill="#eceafe" stroke="#5b52c7" stroke-width="1"/>
+    <text x="66" y="338" class="mono" fill="#271e80">gmc wt dup 3</text>
+    <text x="66" y="356" class="mono" fill="#271e80">  --task spec.md</text>
+    <text x="54" y="394" class="body">Shared deps + spec.md ready</text>
+  </g>
+
+  <path d="M282 260 C318 260, 318 190, 354 190" class="conn" stroke="#64748b" marker-end="url(#gmc-dpen-arr-sl)"/>
+  <line x1="282" y1="312" x2="354" y2="312" class="conn" stroke="#3b2fb0" marker-end="url(#gmc-dpen-arr-ind)"/>
+  <path d="M282 364 C318 364, 318 450, 354 450" class="conn" stroke="#64748b" marker-end="url(#gmc-dpen-arr-sl)"/>
+
+  <g id="gmc-dpen-lanes" data-bp-node="candidates" data-bp-label="Three Isolated Candidate Worktrees">
+    <rect x="360" y="132" width="320" height="114" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.4"/>
+    <text x="378" y="158" class="step-k" fill="#475569">CANDIDATE 01 · .dup-1</text>
+    <text x="378" y="182" class="sub-h">Claude Code · _dup/main/...-1</text>
+    <text x="378" y="204" class="body">Explores refactor approach A in isolation</text>
+    <text x="378" y="226" class="mono" fill="#64748b">Kept untouched until explicit wt rm</text>
+
+    <rect x="360" y="264" width="320" height="124" rx="12" fill="#eceafe" stroke="#3b2fb0" stroke-width="2"/>
+    <text x="378" y="290" class="step-k" fill="#271e80">★ WINNER · .dup-2</text>
+    <text x="378" y="314" class="sub-h" fill="#271e80">Codex · _dup/main/...-2</text>
+    <text x="378" y="336" class="body">Passes tests with tight diff and new files</text>
+    <text x="378" y="358" class="mono" fill="#271e80">gmc wt promote .dup-2 --dry-run</text>
+    <text x="378" y="376" class="mono" fill="#271e80">gmc wt promote .dup-2</text>
+
+    <rect x="360" y="406" width="320" height="114" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.4"/>
+    <text x="378" y="432" class="step-k" fill="#475569">CANDIDATE 03 · .dup-3</text>
+    <text x="378" y="456" class="sub-h">OpenCode · _dup/main/...-3</text>
+    <text x="378" y="478" class="body">Explores alternative design B in isolation</text>
+    <text x="378" y="500" class="mono" fill="#64748b">Kept untouched until explicit wt rm</text>
+  </g>
+
+  <line x1="680" y1="326" x2="736" y2="326" class="conn" stroke="#3b2fb0" marker-end="url(#gmc-dpen-arr-ind)"/>
+
+  <g id="gmc-dpen-check" data-bp-node="precheck" data-bp-label="Detached Three-Way Pre-Flight Check">
+    <rect x="742" y="180" width="272" height="292" rx="14" fill="#fff7ed" stroke="#9e5c00" stroke-width="1.6"/>
+    <text x="760" y="208" class="step-k" fill="#7c2d12">03 · DETACHED PRE-CHECK</text>
+    <text x="760" y="234" class="box-t" fill="#7c2d12">Verify Before Touching Parent</text>
+    <text x="760" y="264" class="sub-h">Collects Full Candidate Delta</text>
+    <text x="760" y="284" class="body">· Committed diff from merge-base</text>
+    <text x="760" y="302" class="body">· Staged and unstaged hunks</text>
+    <text x="760" y="320" class="body">· Untracked new files (deduped)</text>
+    <text x="760" y="352" class="sub-h">Temporary Detached Trial</text>
+    <text x="760" y="372" class="body">Runs git apply --3way --binary</text>
+    <text x="760" y="390" class="body">in a throwaway checkout first</text>
+    <rect x="760" y="410" width="236" height="44" rx="8" fill="#ffffff" stroke="#e8c588" stroke-width="1"/>
+    <text x="772" y="429" class="mono" fill="#7c2d12">Conflict? Aborts cleanly.</text>
+    <text x="772" y="445" class="mono" fill="#7c2d12">Parent stays 100% clean.</text>
+  </g>
+
+  <line x1="1014" y1="326" x2="1058" y2="326" class="conn" stroke="#0a7a4e" marker-end="url(#gmc-dpen-arr-grn)"/>
+
+  <g id="gmc-dpen-land" data-bp-node="landing" data-bp-label="Uncommitted Landing in Parent Worktree">
+    <rect x="1064" y="180" width="260" height="292" rx="14" fill="#ecf8f2" stroke="#0a7a4e" stroke-width="1.8"/>
+    <text x="1082" y="208" class="step-k" fill="#065f3d">04 · SAFE LANDING</text>
+    <text x="1082" y="234" class="box-t" fill="#065f3d">Uncommitted in Parent</text>
+    <text x="1082" y="268" class="body">✓ Changes land uncommitted</text>
+    <text x="1082" y="292" class="body">✓ Review git diff directly</text>
+    <text x="1082" y="316" class="body">✕ Never auto-commits</text>
+    <text x="1082" y="340" class="body">✕ Never pushes or opens PRs</text>
+    <text x="1082" y="364" class="body">✕ Never deletes candidates</text>
+    <rect x="1082" y="390" width="224" height="64" rx="8" fill="#ffffff" stroke="#86c9a9" stroke-width="1"/>
+    <text x="1094" y="412" class="mono" fill="#065f3d">Next explicit steps:</text>
+    <text x="1094" y="430" class="mono" fill="#065f3d">gmc -a</text>
+    <text x="1094" y="446" class="mono" fill="#065f3d">gmc wt rm .dup-1 .dup-2 -D</text>
+  </g>
+</svg>

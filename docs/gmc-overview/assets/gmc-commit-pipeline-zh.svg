@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-blueprint-diagram="true" viewBox="0 0 1360 540" role="img" aria-labelledby="gmc-cm-zh-title gmc-cm-zh-desc" font-family="MiSans, 'PingFang SC', 'Hiragino Sans GB', Inter, -apple-system, sans-serif" text-rendering="geometricPrecision">
+  <title id="gmc-cm-zh-title">智能提交与规则兜底 SemVer 打标管线</title>
+  <desc id="gmc-cm-zh-desc">四阶段提交与发版管线：暂存区或管道输入进入 4,000 字节代码优先截断器，经兼容 OpenAI 接口的模型与围栏清洗器生成带 DCO 签收的规范提交，最后由 gmc tag 通过确定性规则底线防止版本号低估。</desc>
+  <defs>
+    <pattern id="gmc-cmzh-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#94a3b8" opacity="0.22"/>
+    </pattern>
+    <marker id="gmc-cmzh-arr-ind" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#3b2fb0"/>
+    </marker>
+    <marker id="gmc-cmzh-arr-grn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#0a7a4e"/>
+    </marker>
+    <marker id="gmc-cmzh-arr-amb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#9e5c00"/>
+    </marker>
+    <style>
+      .kicker { font-size: 12px; font-weight: 700; letter-spacing: 1.2px; fill: #3b2fb0; font-family: 'JetBrains Mono', MiSans, monospace; }
+      .title { font-size: 22px; font-weight: 700; fill: #0a0a0f; }
+      .subtitle { font-size: 13px; font-weight: 500; fill: #4a4a57; }
+      .step-k { font-size: 11px; font-weight: 700; letter-spacing: 0.8px; font-family: 'JetBrains Mono', MiSans, monospace; }
+      .box-t { font-size: 14.5px; font-weight: 700; }
+      .sub-h { font-size: 12.5px; font-weight: 700; fill: #0a0a0f; }
+      .body { font-size: 11.8px; font-weight: 400; fill: #334155; }
+      .mono { font-size: 11px; font-weight: 600; font-family: 'JetBrains Mono', MiSans, monospace; }
+      .conn { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <rect width="1360" height="540" fill="#ffffff"/>
+  <rect width="1360" height="540" fill="url(#gmc-cmzh-dots)"/>
+  <path d="M36 24H1324" stroke="#0a0a0f" stroke-width="3" stroke-linecap="round"/>
+
+  <text x="36" y="50" class="kicker">GMC &amp; GMC TAG · 提交与打标管线</text>
+  <text x="36" y="80" class="title">4,000 字节优先保留业务代码，发版版本号由规则引擎托底</text>
+  <text x="36" y="102" class="subtitle">在任意工作树完成改动后，一键生成规范提交信息与安全的语义化版本标签</text>
+
+  <g id="gmc-cmzh-s1" data-bp-node="diff-input" data-bp-label="步骤 1：暂存或管道输入">
+    <rect x="36" y="132" width="270" height="364" rx="14" fill="#f5f6fa" stroke="#334155" stroke-width="1.6"/>
+    <text x="54" y="160" class="step-k" fill="#3b2fb0">01 · 输入源</text>
+    <text x="54" y="186" class="box-t" fill="#0a0a0f">暂存区或管道差异</text>
+    <text x="54" y="218" class="sub-h">交互提交或脚本管道</text>
+    <text x="54" y="238" class="mono" fill="#271e80">gmc</text>
+    <text x="54" y="258" class="mono" fill="#271e80">gmc -a [路径...]</text>
+    <text x="54" y="278" class="mono" fill="#271e80">git diff | gmc -</text>
+    <text x="54" y="314" class="sub-h">可选分支与关联单号</text>
+    <text x="54" y="334" class="body">--branch 自动切分前缀</text>
+    <text x="54" y="352" class="body">feature/ fix/ docs/ chore/</text>
+    <text x="54" y="384" class="body">--issue 自动追加 (#N)</text>
+    <text x="54" y="402" class="body">--dry-run 仅预览不提交</text>
+    <text x="54" y="440" class="mono" fill="#475569">无暂存改动时返回退出码 10</text>
+  </g>
+
+  <line x1="306" y1="314" x2="346" y2="314" class="conn" stroke="#3b2fb0" marker-end="url(#gmc-cmzh-arr-ind)"/>
+
+  <g id="gmc-cmzh-s2" data-bp-node="truncator" data-bp-label="步骤 2：4,000 字节文件优先级截断">
+    <rect x="352" y="132" width="318" height="364" rx="14" fill="#eceafe" stroke="#3b2fb0" stroke-width="1.8"/>
+    <text x="370" y="160" class="step-k" fill="#271e80">02 · 4,000 字节智能预算</text>
+    <text x="370" y="186" class="box-t" fill="#271e80">按文件优先级智能截断</text>
+
+    <rect x="370" y="206" width="282" height="102" rx="10" fill="#ffffff" stroke="#5b52c7" stroke-width="1.2"/>
+    <text x="384" y="230" class="sub-h" fill="#065f3d">✓ 优先级 0：业务源码</text>
+    <text x="384" y="252" class="body">优先装入完整代码 diff 片段，</text>
+    <text x="384" y="270" class="body">保证模型看到真实行为变化</text>
+    <text x="384" y="290" class="mono" fill="#065f3d">按合法 UTF-8 边界安全截断</text>
+
+    <rect x="370" y="324" width="282" height="114" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+    <text x="384" y="348" class="sub-h" fill="#7c2d12">↓ 优先级 2：锁文件与溢出项</text>
+    <text x="384" y="370" class="body">锁文件、vendor/ 与生成物自动</text>
+    <text x="384" y="388" class="body">折叠成单行增删统计摘要：</text>
+    <text x="384" y="410" class="mono" fill="#7c2d12">pnpm-lock.yaml (+420/-180)</text>
+    <text x="384" y="426" class="mono" fill="#7c2d12">go.sum (+14/-6)</text>
+
+    <text x="370" y="472" class="body">文件清单上限 200 项，超出折行汇总</text>
+  </g>
+
+  <line x1="670" y1="314" x2="710" y2="314" class="conn" stroke="#0a7a4e" marker-end="url(#gmc-cmzh-arr-grn)"/>
+
+  <g id="gmc-cmzh-s3" data-bp-node="sanitizer" data-bp-label="步骤 3：输出清洗与 DCO 签收提交">
+    <rect x="716" y="132" width="296" height="364" rx="14" fill="#ecf8f2" stroke="#0a7a4e" stroke-width="1.6"/>
+    <text x="734" y="160" class="step-k" fill="#065f3d">03 · 生成与签收</text>
+    <text x="734" y="186" class="box-t" fill="#065f3d">清洗规范并带签收提交</text>
+    <text x="734" y="218" class="sub-h">兼容 OpenAI 接口</text>
+    <text x="734" y="238" class="body">支持自定义 YAML 提示词模板</text>
+    <text x="734" y="256" class="body">变量：{{.Role}} {{.Files}} {{.Diff}}</text>
+    <text x="734" y="292" class="sub-h">结果自动清洗</text>
+    <text x="734" y="312" class="body">· 剥离 ``` / ~~~ 代码块围栏</text>
+    <text x="734" y="330" class="body">· 剔除多余寒暄与解释前缀</text>
+    <text x="734" y="348" class="body">· 归一为 type(scope): subject</text>
+    <rect x="734" y="372" width="260" height="66" rx="8" fill="#ffffff" stroke="#86c9a9" stroke-width="1"/>
+    <text x="746" y="394" class="mono" fill="#065f3d">交互确认、手改或重新生成</text>
+    <text x="746" y="412" class="mono" fill="#065f3d">默认附带 git commit -s 签收</text>
+    <text x="746" y="428" class="mono" fill="#065f3d">支持 -y 自动确认与 --no-verify</text>
+    <text x="734" y="472" class="mono" fill="#065f3d">模型失败或空输出返回退出码 12</text>
+  </g>
+
+  <line x1="1012" y1="314" x2="1052" y2="314" class="conn" stroke="#9e5c00" marker-end="url(#gmc-cmzh-arr-amb)"/>
+
+  <g id="gmc-cmzh-s4" data-bp-node="tag-floor" data-bp-label="步骤 4：规则底线保护的语义化打标">
+    <rect x="1058" y="132" width="266" height="364" rx="14" fill="#fff7ed" stroke="#9e5c00" stroke-width="1.6"/>
+    <text x="1076" y="160" class="step-k" fill="#7c2d12">04 · GMC TAG</text>
+    <text x="1076" y="186" class="box-t" fill="#7c2d12">规则底线保护版本号</text>
+    <text x="1076" y="218" class="sub-h">确定性规则底线</text>
+    <text x="1076" y="238" class="body">· 破坏性改动 / !: -&gt; Major</text>
+    <text x="1076" y="256" class="body">· feat 新增能力 -&gt; Minor</text>
+    <text x="1076" y="274" class="body">· fix / perf / refactor -&gt; Patch</text>
+    <text x="1076" y="310" class="sub-h">可选模型辅助润色</text>
+    <text x="1076" y="330" class="body">配置了 API Key 时可由模型补充</text>
+    <text x="1076" y="348" class="body">发版说明或提出更高版本建议</text>
+    <rect x="1076" y="372" width="230" height="66" rx="8" fill="#ffffff" stroke="#e8c588" stroke-width="1"/>
+    <text x="1088" y="394" class="mono" fill="#9f1239">✕ 拦截模型低估版本</text>
+    <text x="1088" y="412" class="mono" fill="#7c2d12">绝不采纳低于当前标签或</text>
+    <text x="1088" y="428" class="mono" fill="#7c2d12">规则底线的模型建议</text>
+    <text x="1076" y="472" class="mono" fill="#7c2d12">gmc tag [-y] [-o json]</text>
+  </g>
+</svg>

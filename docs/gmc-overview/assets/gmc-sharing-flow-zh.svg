@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" data-blueprint-diagram="true" viewBox="0 0 1360 620" role="img" aria-labelledby="gmc-sh-zh-title gmc-sh-zh-desc" font-family="MiSans, 'PingFang SC', 'Hiragino Sans GB', Inter, -apple-system, sans-serif" text-rendering="geometricPrecision">
+  <title id="gmc-sh-zh-title">工作树环境准备与构建隔离管线</title>
+  <desc id="gmc-sh-zh-desc">新建工作树时的三段式环境准备流程：全局与仓级共享规则合并、按文件性质分流复制与软链并硬拦截构建输出目录，最后自动配置 Rust Kache 依赖缓存并按序执行创建后钩子。</desc>
+  <defs>
+    <pattern id="gmc-shzh-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#94a3b8" opacity="0.22"/>
+    </pattern>
+    <marker id="gmc-shzh-arr-ind" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#3b2fb0"/>
+    </marker>
+    <marker id="gmc-shzh-arr-grn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#0a7a4e"/>
+    </marker>
+    <marker id="gmc-shzh-arr-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#c23b2b"/>
+    </marker>
+    <style>
+      .kicker { font-size: 12px; font-weight: 700; letter-spacing: 1.2px; fill: #3b2fb0; font-family: 'JetBrains Mono', MiSans, monospace; }
+      .title { font-size: 22px; font-weight: 700; fill: #0a0a0f; }
+      .subtitle { font-size: 13px; font-weight: 500; fill: #4a4a57; }
+      .step-k { font-size: 11px; font-weight: 700; letter-spacing: 0.8px; font-family: 'JetBrains Mono', MiSans, monospace; }
+      .box-t { font-size: 14.5px; font-weight: 700; }
+      .sub-h { font-size: 12.5px; font-weight: 700; fill: #0a0a0f; }
+      .body { font-size: 11.8px; font-weight: 400; fill: #334155; }
+      .mono { font-size: 11px; font-weight: 600; font-family: 'JetBrains Mono', MiSans, monospace; }
+      .conn { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <rect width="1360" height="620" fill="#ffffff"/>
+  <rect width="1360" height="620" fill="url(#gmc-shzh-dots)"/>
+  <path d="M36 24H1324" stroke="#0a0a0f" stroke-width="3" stroke-linecap="round"/>
+
+  <text x="36" y="50" class="kicker">GMC WT SHARE &amp; HOOK · 环境准备管线</text>
+  <text x="36" y="80" class="title">新建工作树自动配齐环境，同时硬性拦截构建目录串扰</text>
+  <text x="36" y="102" class="subtitle">在 wt add、wt dup 与 wt pr-review 时自动触发；绝不覆盖 Git 已跟踪文件或已有目录</text>
+
+  <g id="gmc-shzh-s1" data-bp-node="rule-merge" data-bp-label="阶段 1：两层规则合并与热点发现">
+    <rect x="36" y="128" width="320" height="444" rx="14" fill="#f5f6fa" stroke="#334155" stroke-width="1.6"/>
+    <text x="56" y="156" class="step-k" fill="#3b2fb0">STAGE 01 · 规则层</text>
+    <text x="56" y="180" class="box-t" fill="#0a0a0f">全局默认 + 仓库覆写</text>
+
+    <rect x="56" y="198" width="280" height="96" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+    <text x="70" y="222" class="sub-h">用户全局规则</text>
+    <text x="70" y="242" class="mono" fill="#271e80">~/.config/gmc/config.yaml</text>
+    <text x="70" y="264" class="body">跨全部仓库生效，支持通配符匹配</text>
+    <text x="70" y="282" class="body">例如 **/node_modules 或 .local</text>
+
+    <rect x="56" y="310" width="280" height="106" rx="10" fill="#eceafe" stroke="#3b2fb0" stroke-width="1.4"/>
+    <text x="70" y="334" class="sub-h">仓库家族覆写</text>
+    <text x="70" y="354" class="mono" fill="#271e80">&lt;git-common-dir&gt;/gmc-share.yml</text>
+    <text x="70" y="376" class="body">按仓库修改共享策略，或按路径与</text>
+    <text x="70" y="394" class="body">钩子 ID 显式禁用继承的全局规则</text>
+
+    <rect x="56" y="432" width="280" height="120" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+    <text x="70" y="456" class="sub-h">热点自动发现</text>
+    <text x="70" y="476" class="mono" fill="#065f3d">gmc wt share discover</text>
+    <text x="70" y="498" class="body">扫描子项目、依赖体积与目标链接状态</text>
+    <text x="70" y="516" class="body">默认仅预览，加 --auto 写入安全候选</text>
+    <text x="70" y="534" class="body">并自动跳过 Git 已跟踪路径</text>
+  </g>
+
+  <line x1="356" y1="246" x2="404" y2="206" class="conn" stroke="#0a7a4e" marker-end="url(#gmc-shzh-arr-grn)"/>
+  <line x1="356" y1="350" x2="404" y2="350" class="conn" stroke="#3b2fb0" marker-end="url(#gmc-shzh-arr-ind)"/>
+  <line x1="356" y1="454" x2="404" y2="496" class="conn" stroke="#c23b2b" marker-end="url(#gmc-shzh-arr-red)"/>
+
+  <g id="gmc-shzh-s2" data-bp-node="strategy-router" data-bp-label="阶段 2：复制、软链与构建目录拦截">
+    <rect x="410" y="128" width="490" height="134" rx="12" fill="#ecf8f2" stroke="#0a7a4e" stroke-width="1.6"/>
+    <text x="430" y="156" class="step-k" fill="#065f3d">✓ COPY 复制策略 · 每棵树独立副本</text>
+    <text x="430" y="182" class="box-t" fill="#065f3d">本地密钥与 Agent 配置</text>
+    <text x="430" y="206" class="mono" fill="#065f3d">.env · .env.local · .claude/settings.json · .serena/project.yml</text>
+    <text x="430" y="230" class="body">每棵工作树拿到独立可写副本，一个 Agent 调整端口</text>
+    <text x="430" y="248" class="body">或本地变量时，不会串改其他兄弟工作树</text>
+
+    <rect x="410" y="280" width="490" height="134" rx="12" fill="#eceafe" stroke="#3b2fb0" stroke-width="1.6"/>
+    <text x="430" y="308" class="step-k" fill="#271e80">✓ LINK 软链策略 · 相对符号链接</text>
+    <text x="430" y="334" class="box-t" fill="#271e80">大型只读依赖目录</text>
+    <text x="430" y="358" class="mono" fill="#271e80">node_modules · .venv · venv · vendor</text>
+    <text x="430" y="382" class="body">以相对软链指向主工作树，免去每棵树重复安装数 GB</text>
+    <text x="430" y="400" class="body">依赖包的耗时与磁盘开销，已有目录保持原样不替换</text>
+
+    <rect x="410" y="432" width="490" height="140" rx="12" fill="#fff1f2" stroke="#c23b2b" stroke-width="1.8"/>
+    <text x="430" y="460" class="step-k" fill="#9f1239">✕ 硬拦截 · 禁止软链构建产物</text>
+    <text x="430" y="486" class="box-t" fill="#9f1239">构建输出目录严禁使用 link 策略</text>
+    <text x="430" y="510" class="mono" fill="#9f1239">target/ · build/ · dist/ · .next/ · .nuxt/</text>
+    <text x="430" y="534" class="body">在配置与同步两处双重拦截：防止一棵树执行 clean 或重编</text>
+    <text x="430" y="552" class="body">时，把其他并行 Agent 正在跑的构建产物悄悄清空</text>
+  </g>
+
+  <line x1="900" y1="195" x2="950" y2="240" class="conn" stroke="#0a7a4e" marker-end="url(#gmc-shzh-arr-grn)"/>
+  <line x1="900" y1="347" x2="950" y2="347" class="conn" stroke="#3b2fb0" marker-end="url(#gmc-shzh-arr-ind)"/>
+
+  <g id="gmc-shzh-s3" data-bp-node="post-share" data-bp-label="阶段 3：自动 Rust 缓存与有序钩子">
+    <rect x="956" y="128" width="368" height="444" rx="14" fill="#f5f6fa" stroke="#0a0a0f" stroke-width="1.6"/>
+    <text x="976" y="156" class="step-k" fill="#3b2fb0">STAGE 03 · 自动收尾</text>
+    <text x="976" y="180" class="box-t" fill="#0a0a0f">开箱即用的干净工作树</text>
+
+    <rect x="976" y="198" width="328" height="162" rx="10" fill="#fff7ed" stroke="#9e5c00" stroke-width="1.5"/>
+    <text x="992" y="224" class="sub-h" fill="#7c2d12">1. 自动配置 Rust Kache</text>
+    <text x="992" y="246" class="body">自动发现根目录与嵌套 Cargo.toml</text>
+    <text x="992" y="266" class="body">下载经 SHA-256 校验的 Kache</text>
+    <text x="992" y="286" class="body">写入本地忽略的 .cargo/config.toml</text>
+    <text x="992" y="306" class="body">每棵树仍保留各自独立的 target/</text>
+    <text x="992" y="336" class="mono" fill="#7c2d12">本机共享依赖缓存 · 上限 10 GiB</text>
+
+    <rect x="976" y="378" width="328" height="174" rx="10" fill="#ffffff" stroke="#3b2fb0" stroke-width="1.5"/>
+    <text x="992" y="404" class="sub-h" fill="#271e80">2. 有序创建后钩子（wt hook）</text>
+    <text x="992" y="426" class="body">在共享与缓存就绪后按有效顺序执行</text>
+    <text x="992" y="446" class="body">通过固定 --id 让仓级规则覆盖或关闭</text>
+    <text x="992" y="466" class="body">继承的全局命令</text>
+    <text x="992" y="498" class="mono" fill="#271e80">gmc wt hook add 'pnpm install'</text>
+    <text x="992" y="518" class="mono" fill="#271e80">  --id install --global</text>
+    <text x="992" y="538" class="body">单独执行 wt share sync 时不会重跑钩子</text>
+  </g>
+</svg>
