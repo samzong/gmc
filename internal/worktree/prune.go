@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/samzong/gmc/internal/gitutil"
@@ -105,18 +106,13 @@ func (c *Client) collectPruneCandidates(root, baseBranch string, report *Report)
 	}
 
 	repoDir := repoDirForGit(root)
-	isBare := repoDir != root
-
-	pp, err := c.NewProtectionPolicy()
+	pp, err := c.RemovalPolicy(worktrees)
 	if err != nil {
 		return nil, "", err
 	}
 	var candidates []pruneCandidate
 	for _, wt := range worktrees {
 		if pp.IsProtected(wt) {
-			continue
-		}
-		if isBare && !c.isManagedWorktree(wt) {
 			continue
 		}
 		name := c.WorktreeName(wt, worktrees)
@@ -126,7 +122,7 @@ func (c *Client) collectPruneCandidates(root, baseBranch string, report *Report)
 				continue
 			}
 		}
-		if wt.IsLocked && wt.LockReason != globalRootLockReason {
+		if wt.ManuallyLocked() {
 			report.Warn(fmt.Sprintf("Skipped %s: worktree is locked", name))
 			continue
 		}
@@ -163,7 +159,7 @@ func (c *Client) collectOrphanBranchCandidates(
 		claimed[wt.Branch] = struct{}{}
 	}
 
-	result, err := c.runner.Run("-C", repoDir, "branch", "--format=%(refname:short)")
+	result, err := c.runner.Run("-C", repoDir, "branch", "--format=%(refname:lstrip=2)")
 	if err != nil {
 		return nil, gitutil.WrapGitError("failed to list branches", result, err)
 	}
@@ -182,38 +178,45 @@ func (c *Client) collectOrphanBranchCandidates(
 	return orphans, nil
 }
 
-type ghPRInfo struct {
-	Number      int    `json:"number"`
-	State       string `json:"state"`
-	HeadRefName string `json:"headRefName"`
-}
-
-func ghPRStates(repoDir string, env []string) (map[string]ghPRInfo, error) {
-	out, err := ghRunFunc(repoDir, env,
-		"pr", "list",
-		"--state", "all",
-		"--json", "number,state,headRefName",
-		"--limit", "300",
-	)
+func listPRs(repoDir string, env []string, filters ...string) ([]githubReviewInfo, error) {
+	args := []string{"pr", "list", "--json", "number,state,headRefName,headRefOid"}
+	out, err := ghRunFunc(repoDir, env, append(args, filters...)...)
 	if err != nil {
 		return nil, fmt.Errorf("gh pr list failed: %w", err)
 	}
-
-	trimmed := strings.TrimSpace(string(out))
-	if trimmed == "" || trimmed == "[]" {
-		return map[string]ghPRInfo{}, nil
-	}
-
-	var prs []ghPRInfo
-	if err := json.Unmarshal([]byte(trimmed), &prs); err != nil {
+	var prs []githubReviewInfo
+	if err := json.Unmarshal(out, &prs); err != nil {
 		return nil, fmt.Errorf("failed to parse gh output: %w", err)
 	}
+	return prs, nil
+}
 
-	m := make(map[string]ghPRInfo, len(prs))
+func ghPRStates(repoDir string, env []string, candidates []pruneCandidate) (map[string]githubReviewInfo, error) {
+	const limit = 300
+	prs, err := listPRs(repoDir, env, "--state", "all", "--limit", strconv.Itoa(limit))
+	if err != nil {
+		return nil, err
+	}
+	m := make(map[string]githubReviewInfo, len(prs))
 	for _, pr := range prs {
 		pr.State = strings.ToUpper(pr.State)
-		if _, exists := m[pr.HeadRefName]; !exists {
+		if _, exists := m[pr.HeadRefName]; !exists || pr.State == "OPEN" {
 			m[pr.HeadRefName] = pr
+		}
+	}
+	if len(prs) >= limit {
+		for _, cand := range candidates {
+			branch := cand.wt.Branch
+			if m[branch].State != "MERGED" {
+				continue
+			}
+			open, err := listPRs(repoDir, env, "--state", "open", "--head", branch, "--limit", "1")
+			if err != nil {
+				return nil, err
+			}
+			if len(open) > 0 {
+				m[branch] = open[0]
+			}
 		}
 	}
 	return m, nil
@@ -222,7 +225,7 @@ func ghPRStates(repoDir string, env []string) (map[string]ghPRInfo, error) {
 func (c *Client) prunePRAware(
 	opts PruneOptions, candidates []pruneCandidate, repoDir string, result PruneResult,
 ) (PruneResult, error) {
-	prMap, err := ghPRStates(repoDir, c.runner.Env)
+	prMap, err := ghPRStates(repoDir, c.runner.Env, candidates)
 	if err != nil {
 		return result, err
 	}
@@ -236,7 +239,12 @@ func (c *Client) prunePRAware(
 		switch pr.State {
 		case "MERGED":
 			entry.Reason = "PR merged"
+			ref := "refs/heads/" + cand.wt.Branch
 			switch {
+			case pr.HeadRefOid == "" || pr.HeadRefOid != c.getGitOutput(repoDir, "rev-parse", "--verify", ref):
+				entry.Reason = "local branch tip does not match the merged PR head"
+			case cand.hasWorktree() && c.getGitOutput(cand.wt.Path, "symbolic-ref", "-q", "HEAD") != ref:
+				entry.Reason = "worktree no longer has this branch checked out"
 			case cand.hasWorktree() && c.GetWorktreeStatus(cand.wt.Path) != "clean" && !opts.Force:
 				entry.Reason = "PR merged but worktree has uncommitted changes"
 			case opts.DryRun:
@@ -267,6 +275,12 @@ func (c *Client) prunePRAware(
 func (c *Client) pruneClassic(
 	opts PruneOptions, candidates []pruneCandidate, root, baseBranch string, result PruneResult,
 ) (PruneResult, error) {
+	repoDir := repoDirForGit(root)
+	if c.gitRefExists(repoDir, "refs/heads/"+baseBranch) {
+		baseBranch = "refs/heads/" + baseBranch
+	} else if c.gitRefExists(repoDir, "refs/remotes/"+baseBranch) {
+		baseBranch = "refs/remotes/" + baseBranch
+	}
 	for _, cand := range candidates {
 		merged, err := c.isBranchMerged(root, cand.wt.Branch, baseBranch)
 		if err != nil {
@@ -330,7 +344,7 @@ func (c *Client) isBranchMerged(root string, branch string, base string) (bool, 
 		return false, errors.New("branch or base is empty")
 	}
 
-	return c.isAncestor(repoDirForGit(root), branch, base)
+	return c.isAncestor(repoDirForGit(root), "refs/heads/"+branch, base)
 }
 
 func repoDirForGit(root string) string {

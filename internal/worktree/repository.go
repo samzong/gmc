@@ -124,8 +124,10 @@ func isLocalRel(rel string) bool {
 }
 
 type ProtectionPolicy struct {
-	MainBranch string
-	RootPath   string
+	MainBranch  string
+	RootPath    string
+	currentPath string
+	parents     map[string]bool
 }
 
 func (c *Client) NewProtectionPolicy() (ProtectionPolicy, error) {
@@ -145,9 +147,25 @@ func (c *Client) NewProtectionPolicy() (ProtectionPolicy, error) {
 	return p, nil
 }
 
+func (c *Client) RemovalPolicy(worktrees []Info) (ProtectionPolicy, error) {
+	policy, err := c.NewProtectionPolicy()
+	if err != nil {
+		return ProtectionPolicy{}, err
+	}
+	if current, ok := c.CurrentWorktree(worktrees); ok {
+		policy.currentPath = current.Path
+	}
+	policy.parents = make(map[string]bool)
+	for _, wt := range worktrees {
+		for dir := filepath.Clean(wt.Path); dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
+			policy.parents[filepath.Dir(dir)] = true
+		}
+	}
+	return policy, nil
+}
+
 func (p ProtectionPolicy) IsProtected(wt Info) bool {
-	return wt.IsBare || (p.RootPath != "" && wt.Path == p.RootPath) ||
-		(p.MainBranch != "" && wt.Branch == p.MainBranch)
+	return p.Reason(wt) != ""
 }
 
 func (p ProtectionPolicy) Reason(wt Info) string {
@@ -157,7 +175,16 @@ func (p ProtectionPolicy) Reason(wt Info) string {
 	if p.RootPath != "" && wt.Path == p.RootPath {
 		return "main worktree"
 	}
-	return "main branch"
+	if p.MainBranch != "" && wt.Branch == p.MainBranch {
+		return "main branch"
+	}
+	if p.parents[filepath.Clean(wt.Path)] {
+		return "contains another registered worktree"
+	}
+	if p.currentPath != "" && samePath(wt.Path, p.currentPath) {
+		return "current worktree"
+	}
+	return ""
 }
 
 func (c *Client) resolvedMainBranch() (string, error) {

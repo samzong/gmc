@@ -156,17 +156,13 @@ func resolveAllRemovableWorktrees(wtClient *worktree.Client) ([]string, error) {
 		return nil, err
 	}
 
-	pp, err := wtClient.NewProtectionPolicy()
+	pp, err := wtClient.RemovalPolicy(all)
 	if err != nil {
 		return nil, err
 	}
-	root := getDisplayRoot(wtClient)
 	var names []string
 	for _, wt := range all {
-		if pp.IsProtected(wt) {
-			continue
-		}
-		if (isExternalWorktree(root, wt.Path) || worktree.IsAgentWorktree(wt.Path)) && !wtClient.IsGlobalWorktree(wt) {
+		if pp.IsProtected(wt) || wt.ManuallyLocked() || wt.IsPrunable {
 			continue
 		}
 		names = append(names, wtClient.WorktreeName(wt, all))

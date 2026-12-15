@@ -12,6 +12,8 @@ gmc wt remove feature-login
 gmc wt rm feat-a feat-b
 ```
 
+For a worktree outside the repository directory, use its full path or the name from `gmc wt ls`.
+
 ## Delete branch too
 
 ```bash
@@ -27,7 +29,12 @@ gmc wt rm feature-login -f
 
 ## Bulk cleanup
 
+`--all` includes worktrees that other tools created outside the repository directory.
+It skips the current worktree, the main worktree, the main branch and manually locked worktrees.
+Preview the list before you remove worktrees and their branches.
+
 ```bash
+gmc wt rm --all -D --dry-run
 gmc wt rm --all -D
 ```
 

@@ -19,6 +19,11 @@ gmc wt prune --dry-run
 
 ## PR-aware cleanup
 
+Prune includes registered worktrees outside the repository directory.
+With `--pr-aware`, the local branch name and tip must match the head of a merged PR.
+If you reuse a branch name for a different commit, gmc keeps the branch and its worktree.
+An open PR for the same branch also prevents removal. `--force` does not override these checks.
+
 ```bash
 gmc wt prune --pr-aware
 ```

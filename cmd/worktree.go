@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/samzong/gmc/internal/worktree"
 	"github.com/spf13/cobra"
 )
 
@@ -116,7 +115,10 @@ var wtRemoveCmd = &cobra.Command{
 	Use:     "remove [name...]",
 	Aliases: []string{"rm"},
 	Short:   "Remove worktrees",
-	Long:    `Remove one or more worktrees. The branch is kept unless -D is given.`,
+	Long: `Remove one or more worktrees. The branch is kept unless -D is given.
+Use the name from gmc wt ls or the full path of a registered worktree.
+--all includes worktrees outside the repository directory.
+It skips the current worktree, the main worktree, the main branch and manually locked worktrees.`,
 	Example: `  gmc wt remove feature-login
   gmc wt rm --all --dry-run`,
 	Args: func(_ *cobra.Command, args []string) error {
@@ -255,13 +257,8 @@ func completeWorktreeNames(_ *cobra.Command, _ []string, _ string) ([]string, co
 	}
 
 	filtered := filterBareWorktrees(worktrees)
-	root := getDisplayRoot(wtClient)
-
 	names := make([]string, 0, len(filtered))
 	for _, wt := range filtered {
-		if (isExternalWorktree(root, wt.Path) || worktree.IsAgentWorktree(wt.Path)) && !wtClient.IsGlobalWorktree(wt) {
-			continue
-		}
 		names = append(names, wtClient.WorktreeName(wt, filtered))
 	}
 	return names, cobra.ShellCompDirectiveNoFileComp

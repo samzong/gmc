@@ -102,7 +102,7 @@ fi
 if [ "$GH_HOST" != "github.example" ]; then
   exit 10
 fi
-printf '[{"number":42,"state":"MERGED","headRefName":"feature"}]'
+printf '[{"number":42,"state":"MERGED","headRefName":"feature","headRefOid":"%s"}]' "$(git rev-parse HEAD)"
 `), 0o700))
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("GH_REPO", "owner/other")

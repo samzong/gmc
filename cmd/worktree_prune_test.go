@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -22,8 +23,9 @@ func pruneAllFixture(t *testing.T) (string, []string) {
 		require.NoError(t, os.Rename(initCmdTestRepo(t), repo))
 		runGitCmd(t, repo, "worktree", "add", "-b", name, filepath.Join(repo, "feature"), "main")
 		runGitCmd(t, repo, "branch", "orphan", "main")
-		response := fmt.Sprintf(`[{"number":42,"state":"MERGED","headRefName":%q},`+
-			`{"number":43,"state":"MERGED","headRefName":"orphan"}]`, name)
+		head := strings.TrimSpace(runGitCmd(t, repo, "rev-parse", "HEAD"))
+		response := fmt.Sprintf(`[{"number":42,"state":"MERGED","headRefName":%q,"headRefOid":%q},`+
+			`{"number":43,"state":"MERGED","headRefName":"orphan","headRefOid":%q}]`, name, head, head)
 		require.NoError(t, os.WriteFile(filepath.Join(repo, ".git", "test-prs.json"), []byte(response), 0o600))
 		repositories = append(repositories, repo)
 	}

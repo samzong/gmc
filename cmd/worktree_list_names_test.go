@@ -123,3 +123,21 @@ func TestWorktreeListPreservesMixedStatuses(t *testing.T) {
 		}
 	}
 }
+
+func TestRemoveAllExternalWorktrees(t *testing.T) {
+	repo, _, client := cmdRootClient(t, true)
+	home, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	t.Setenv("HOME", home)
+	root := filepath.Join(home, ".codex", "worktrees")
+	for _, name := range []string{"current", "locked", "done"} {
+		runGitCmd(t, repo, "worktree", "add", "-b", name, filepath.Join(root, name, "repo"))
+	}
+	runGitCmd(t, repo, "worktree", "lock", filepath.Join(root, "locked", "repo"))
+	t.Chdir(filepath.Join(root, "current", "repo"))
+	setTestValue(t, &wtAll, true)
+	require.NoError(t, runWorktreeRemove(client, nil))
+	assert.NoDirExists(t, filepath.Join(root, "done", "repo"))
+	assert.DirExists(t, filepath.Join(root, "current", "repo"))
+	assert.DirExists(t, filepath.Join(root, "locked", "repo"))
+}
