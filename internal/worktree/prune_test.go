@@ -23,7 +23,7 @@ func TestGhPRStates_ParsesBatchResponse(t *testing.T) {
 
 	stubPRResponse(t, data, nil)
 
-	m, err := ghPRStates("/tmp", nil)
+	m, err := ghPRStates("/tmp", nil, nil)
 	require.NoError(t, err)
 	require.Len(t, m, 3)
 	assert.Equal(t, prs[0], m["feat-a"])
@@ -36,7 +36,7 @@ func TestGhPRStates_NormalizesCase(t *testing.T) {
 
 	stubPRResponse(t, []byte(data), nil)
 
-	m, err := ghPRStates("/tmp", nil)
+	m, err := ghPRStates("/tmp", nil, nil)
 	require.NoError(t, err)
 	assert.Equal(t, "MERGED", m["br"].State)
 }
@@ -44,7 +44,7 @@ func TestGhPRStates_NormalizesCase(t *testing.T) {
 func TestGhPRStates_EmptyResponse(t *testing.T) {
 	stubPRResponse(t, []byte("[]"), nil)
 
-	m, err := ghPRStates("/tmp", nil)
+	m, err := ghPRStates("/tmp", nil, nil)
 	require.NoError(t, err)
 	assert.Len(t, m, 0)
 }
@@ -54,7 +54,7 @@ func TestGhPRStates_OpenPRPreventsPruning(t *testing.T) {
 
 	stubPRResponse(t, []byte(data), nil)
 
-	m, err := ghPRStates("/tmp", nil)
+	m, err := ghPRStates("/tmp", nil, nil)
 	require.NoError(t, err)
 	assert.Equal(t, 1, m["br"].Number)
 }
@@ -369,4 +369,52 @@ func TestPruneKeepsReusedBranch(t *testing.T) {
 		assert.True(t, branchExists(t, client, repo, entry.Branch))
 	}
 	assert.DirExists(t, wt)
+}
+
+func TestPrunePreservesNestedWorktree(t *testing.T) {
+	repo := initTestRepo(t)
+	outer := filepath.Join(physicalTempDir(t), "outer")
+	inner := filepath.Join(outer, "inner")
+	runGit(t, repo, "worktree", "add", "-b", "outer", outer)
+	runGit(t, repo, "worktree", "add", "-b", "inner", inner)
+	runGit(t, repo, "worktree", "lock", inner)
+	client := NewClient(Options{Dir: repo})
+	_, err := client.Prune(PruneOptions{Force: true})
+	require.NoError(t, err)
+	assert.DirExists(t, inner)
+	_, err = client.Remove(outer, RemoveOptions{Force: true})
+	require.Error(t, err)
+	assert.DirExists(t, inner)
+}
+
+func TestPruneIgnoresTagsWithBranchNames(t *testing.T) {
+	repo := initTestRepo(t)
+	runGit(t, repo, "tag", "feature")
+	wt := filepath.Join(physicalTempDir(t), "feature")
+	runGit(t, repo, "worktree", "add", "-b", "feature", wt)
+	runGit(t, wt, "commit", "--allow-empty", "-m", "unmerged")
+	client := NewClient(Options{Dir: repo})
+	_, err := client.Prune(PruneOptions{})
+	require.NoError(t, err)
+	assert.DirExists(t, wt)
+}
+
+func TestPruneChecksOpenPRBeyondBatch(t *testing.T) {
+	repo := initTestRepo(t)
+	runGit(t, repo, "branch", "feature")
+	prs := make([]githubReviewInfo, 300)
+	prs[0] = githubReviewInfo{Number: 301, State: "MERGED", HeadRefName: "feature",
+		HeadRefOid: strings.TrimSpace(runGit(t, repo, "rev-parse", "HEAD"))}
+	previous := ghRunFunc
+	t.Cleanup(func() { ghRunFunc = previous })
+	ghRunFunc = func(_ string, _ []string, args ...string) ([]byte, error) {
+		if strings.Contains(strings.Join(args, " "), "--head feature") {
+			return []byte(`[{"number":1,"state":"OPEN","headRefName":"feature"}]`), nil
+		}
+		return json.Marshal(prs)
+	}
+	client := NewClient(Options{Dir: repo})
+	_, err := client.Prune(PruneOptions{PRAware: true, Branches: true})
+	require.NoError(t, err)
+	assert.True(t, branchExists(t, client, repo, "feature"))
 }

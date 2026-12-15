@@ -127,6 +127,7 @@ type ProtectionPolicy struct {
 	MainBranch  string
 	RootPath    string
 	currentPath string
+	parents     map[string]bool
 }
 
 func (c *Client) NewProtectionPolicy() (ProtectionPolicy, error) {
@@ -154,6 +155,12 @@ func (c *Client) RemovalPolicy(worktrees []Info) (ProtectionPolicy, error) {
 	if current, ok := c.CurrentWorktree(worktrees); ok {
 		policy.currentPath = current.Path
 	}
+	policy.parents = make(map[string]bool)
+	for _, wt := range worktrees {
+		for dir := filepath.Clean(wt.Path); dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
+			policy.parents[filepath.Dir(dir)] = true
+		}
+	}
 	return policy, nil
 }
 
@@ -171,7 +178,10 @@ func (p ProtectionPolicy) Reason(wt Info) string {
 	if p.MainBranch != "" && wt.Branch == p.MainBranch {
 		return "main branch"
 	}
-	if p.currentPath != "" && pathWithin(wt.Path, p.currentPath) {
+	if p.parents[filepath.Clean(wt.Path)] {
+		return "contains another registered worktree"
+	}
+	if p.currentPath != "" && samePath(wt.Path, p.currentPath) {
 		return "current worktree"
 	}
 	return ""
