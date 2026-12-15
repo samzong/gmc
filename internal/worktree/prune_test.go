@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -13,7 +14,7 @@ import (
 )
 
 func TestGhPRStates_ParsesBatchResponse(t *testing.T) {
-	prs := []ghPRInfo{
+	prs := []githubReviewInfo{
 		{Number: 10, State: "MERGED", HeadRefName: "feat-a"},
 		{Number: 11, State: "OPEN", HeadRefName: "feat-b"},
 		{Number: 12, State: "CLOSED", HeadRefName: "feat-c"},
@@ -48,8 +49,8 @@ func TestGhPRStates_EmptyResponse(t *testing.T) {
 	assert.Len(t, m, 0)
 }
 
-func TestGhPRStates_FirstPRWins(t *testing.T) {
-	data := `[{"number":1,"state":"OPEN","headRefName":"br"},{"number":2,"state":"MERGED","headRefName":"br"}]`
+func TestGhPRStates_OpenPRPreventsPruning(t *testing.T) {
+	data := `[{"number":2,"state":"MERGED","headRefName":"br"},{"number":1,"state":"OPEN","headRefName":"br"}]`
 
 	stubPRResponse(t, []byte(data), nil)
 
@@ -76,8 +77,9 @@ func TestPrunePRAware_DecisionMatrix(t *testing.T) {
 		runGit(t, repoDir, "worktree", "add", "-b", b.name, wtDir, "main")
 	}
 
-	data, _ := json.Marshal([]ghPRInfo{
-		{Number: 10, State: "MERGED", HeadRefName: "feat-merged"},
+	data, _ := json.Marshal([]githubReviewInfo{
+		{Number: 10, State: "MERGED", HeadRefName: "feat-merged",
+			HeadRefOid: strings.TrimSpace(runGit(t, repoDir, "rev-parse", "feat-merged"))},
 		{Number: 11, State: "OPEN", HeadRefName: "feat-open"},
 		{Number: 12, State: "CLOSED", HeadRefName: "feat-closed"},
 	})
@@ -141,7 +143,9 @@ func TestPrunePRAware_DirtyWorktree(t *testing.T) {
 			writeFile(t, filepath.Join(wt, "dirty.txt"), "staged")
 			commitFiles(t, wt, "add file", "dirty.txt")
 			writeFile(t, filepath.Join(wt, "dirty.txt"), "modified after commit")
-			stubPRResponse(t, []byte(`[{"number":1,"state":"MERGED","headRefName":"feat-dirty"}]`), nil)
+			head := strings.TrimSpace(runGit(t, wt, "rev-parse", "HEAD"))
+			data := fmt.Appendf(nil, `[{"number":1,"state":"MERGED","headRefName":"feat-dirty","headRefOid":%q}]`, head)
+			stubPRResponse(t, data, nil)
 			t.Chdir(repo)
 			client := NewClient(Options{})
 			result, err := client.Prune(PruneOptions{PRAware: true, Force: force})
@@ -220,8 +224,9 @@ func TestPruneBranches_PRAwareDeletesMergedOrphan(t *testing.T) {
 	wtDir := filepath.Join(repoDir, "feat-wt")
 	runGit(t, repoDir, "worktree", "add", "-b", "feat-wt", wtDir, "main")
 
-	data, _ := json.Marshal([]ghPRInfo{
-		{Number: 20, State: "MERGED", HeadRefName: "orphan-unmerged"},
+	data, _ := json.Marshal([]githubReviewInfo{
+		{Number: 20, State: "MERGED", HeadRefName: "orphan-unmerged",
+			HeadRefOid: strings.TrimSpace(runGit(t, repoDir, "rev-parse", "orphan-unmerged"))},
 		{Number: 21, State: "OPEN", HeadRefName: "feat-wt"},
 	})
 	stubPRResponse(t, data, nil)
@@ -342,4 +347,26 @@ func TestPruneClientDir_IsolatesRepositories(t *testing.T) {
 			assert.Contains(t, runGit(t, cwd, "branch", "--show-current"), "unrelated")
 		})
 	}
+}
+
+func TestPruneKeepsReusedBranch(t *testing.T) {
+	repo := initTestRepo(t)
+	old := strings.TrimSpace(runGit(t, repo, "rev-parse", "HEAD"))
+	wt := filepath.Join(physicalTempDir(t), "external")
+	runGit(t, repo, "worktree", "add", "-b", "feature", wt)
+	runGit(t, wt, "commit", "--allow-empty", "-m", "new work")
+	runGit(t, repo, "branch", "orphan", "feature")
+	stubPRResponse(t, fmt.Appendf(nil, `[
+        {"number":1,"state":"MERGED","headRefName":"feature","headRefOid":%q},
+        {"number":2,"state":"MERGED","headRefName":"orphan","headRefOid":%q}
+    ]`, old, old), nil)
+	client := NewClient(Options{Dir: repo})
+	result, err := client.Prune(PruneOptions{Branches: true, PRAware: true, Force: true})
+	require.NoError(t, err)
+	require.Len(t, result.PruneEntries, 2)
+	for _, entry := range result.PruneEntries {
+		assert.Equal(t, "skipped", entry.Action)
+		assert.True(t, branchExists(t, client, repo, entry.Branch))
+	}
+	assert.DirExists(t, wt)
 }

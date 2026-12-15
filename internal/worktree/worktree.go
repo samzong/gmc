@@ -110,6 +110,10 @@ type Info struct {
 	IsBare     bool
 }
 
+func (wt Info) ManuallyLocked() bool {
+	return wt.IsLocked && wt.LockReason != globalRootLockReason
+}
+
 func (c *Client) List() ([]Info, error) {
 	c.once.Do(c.init)
 

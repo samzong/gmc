@@ -16,7 +16,7 @@ func (c *Client) previewRemove(target removeContext, opts RemoveOptions, report 
 	if opts.DeleteBranch && target.wtInfo.Branch != "" && target.wtInfo.Branch != "(detached)" {
 		report.Warn("Would delete branch: " + target.wtInfo.Branch)
 	}
-	if status == "modified" && !opts.Force {
+	if status != "clean" && !opts.Force {
 		report.Warn("Note: Worktree has uncommitted changes. Use -f to force removal.")
 	}
 }
@@ -189,16 +189,12 @@ func (c *Client) resolveRemoveTarget(name string, worktrees []Info) (removeConte
 	if err != nil {
 		return removeContext{}, err
 	}
-	pp, err := c.NewProtectionPolicy()
+	pp, err := c.RemovalPolicy(worktrees)
 	if err != nil {
 		return removeContext{}, err
 	}
 	if pp.IsProtected(wtInfo) {
 		return removeContext{}, fmt.Errorf("cannot remove protected worktree '%s' (%s)", name, pp.Reason(wtInfo))
-	}
-
-	if !c.isManagedWorktree(wtInfo) {
-		return removeContext{}, fmt.Errorf("worktree '%s' is external (not managed by gmc wt)", name)
 	}
 
 	return removeContext{name: name, wtInfo: wtInfo}, nil

@@ -19,6 +19,9 @@ func newWorktreePruneCommand() *cobra.Command {
 		Use:   "prune",
 		Short: "Remove worktrees whose branches are merged",
 		Long: `By default the local branch is deleted along with the worktree.
+Prune includes registered worktrees outside the repository directory.
+--pr-aware requires the local branch tip to match the merged PR head.
+An open PR for the same branch prevents removal even with --force.
 
 With --branches, merged local branches that have no worktree are deleted too,
 so long-lived clones stop accumulating stale branches.
