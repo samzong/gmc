@@ -14,6 +14,13 @@ func (c *Client) syncSharedResourcesToPath(targetRoot string, runHooks bool) (Re
 }
 
 func (c *Client) prepareNewWorktree(targetRoot string) (Report, error) {
+	if c.codexRoot != nil {
+		physicalRoot, err := filepath.EvalSymlinks(targetRoot)
+		if err != nil {
+			return Report{}, err
+		}
+		targetRoot = physicalRoot
+	}
 	return c.syncWorktreeResources(targetRoot, true, true)
 }
 
@@ -193,6 +200,12 @@ func (c *Client) SyncAllSharedResources() (Report, error) {
 		}
 		if isBare && !c.isManagedWorktree(wt) {
 			continue
+		}
+		if wt.LockReason == codexRootLockReason {
+			if _, err := os.Stat(filepath.Join(wt.Path, ".git")); err != nil {
+				report.Warn("Skipped sync: " + unavailableGlobalWorktreeMessage(wt))
+				continue
+			}
 		}
 		targets = append(targets, wt)
 	}

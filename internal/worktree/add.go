@@ -111,6 +111,9 @@ func (c *Client) prepareAdd(name string, opts AddOptions) (addContext, error) {
 
 	targetPath, lockReason, warning, err := c.newWorktreePath(dirName, targetPath)
 	if err != nil {
+		if c.codexRoot != nil {
+			return addContext{branchName: branchName, targetPath: targetPath}, err
+		}
 		return addContext{}, err
 	}
 
