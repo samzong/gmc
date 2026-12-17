@@ -21,6 +21,9 @@ const (
 
 func (c *Client) WorktreeName(wt Info, worktrees []Info) string {
 	_ = c.ensureInit()
+	if wt.LockReason == codexRootLockReason {
+		return wt.Path
+	}
 	name := filepath.Base(wt.Path)
 	if !c.IsGlobalWorktree(wt) && c.searchRoot != "" {
 		rel, err := filepath.Rel(c.searchRoot, wt.Path)
@@ -94,7 +97,7 @@ func (c *Client) ResolveWorktree(name string, worktrees []Info, use NameUse) (In
 				matched = !filepath.IsAbs(name) && root != "" && samePath(wt.Path, filepath.Join(root, name))
 			case globalAlias:
 				base := filepath.Base(wt.Path)
-				matched = !filepath.IsAbs(name) && c.IsGlobalWorktree(wt) &&
+				matched = !filepath.IsAbs(name) && wt.LockReason != codexRootLockReason && c.IsGlobalWorktree(wt) &&
 					(base == name || strings.TrimPrefix(base, filepath.Base(c.worktreeRoot)+"--") == name)
 			case basename:
 				matched = filepath.Base(wt.Path) == name

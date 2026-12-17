@@ -25,17 +25,16 @@ func (c *Client) removeWorktree(wt Info, name string, force bool, report *Report
 	path := wt.Path
 	if c.IsGlobalWorktree(wt) {
 		if info, err := os.Stat(path); err != nil || !info.IsDir() {
-			return errors.New(unavailableGlobalWorktreeMessage(path))
+			return errors.New(unavailableGlobalWorktreeMessage(wt))
 		}
 	}
-	managedLock := wt.IsLocked && wt.LockReason == globalRootLockReason
-	if managedLock {
+	if wt.managedLock() {
 		if _, err := c.runner.RunLogged("-C", c.repoDir, "worktree", "unlock", path); err != nil {
 			return fmt.Errorf("unlock managed worktree: %w", err)
 		}
 		defer func() {
 			if removeErr != nil {
-				_, err := c.runner.RunLogged("-C", c.repoDir, "worktree", "lock", "--reason", globalRootLockReason, path)
+				_, err := c.runner.RunLogged("-C", c.repoDir, "worktree", "lock", "--reason", wt.LockReason, path)
 				if err != nil {
 					removeErr = errors.Join(removeErr, fmt.Errorf("restore managed worktree lock: %w", err))
 				}

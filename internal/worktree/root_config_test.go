@@ -161,3 +161,55 @@ func TestWorktreeNameResolvesRemoval(t *testing.T) {
 		})
 	}
 }
+
+func TestCodexRootLifecycle(t *testing.T) {
+	repo := initBareLayoutRepoWithWorktreeConfig(t)
+	root := physicalTempDir(t)
+	opts := Options{Dir: filepath.Join(repo, "main"), CodexRoot: &root}
+	c := NewClient(opts)
+	added, err := c.Add("feat/login", AddOptions{})
+	require.NoError(t, err)
+	require.Equal(t, filepath.Join(root, "feat--login", filepath.Base(repo)), added.Path)
+	dup, err := c.Dup(DupOptions{Count: 1})
+	require.NoError(t, err)
+	candidate := dup.Items[0].Path
+	require.Equal(t, filepath.Join(root, ".dup-1", filepath.Base(repo)), candidate)
+
+	client := NewClient(Options{Dir: opts.Dir})
+	writeFile(t, filepath.Join(opts.Dir, "local.txt"), "shared")
+	_, err = client.AddSharedResource("local.txt", StrategyCopy, false)
+	require.NoError(t, err)
+	_, err = client.SyncAllSharedResources()
+	require.NoError(t, err)
+	for _, path := range []string{added.Path, candidate} {
+		assertFileContent(t, filepath.Join(path, "local.txt"), "shared")
+	}
+	_, err = client.Remove(candidate, RemoveOptions{})
+	require.Error(t, err)
+	require.NoError(t, os.Rename(candidate, candidate+"-offline"))
+	runGit(t, opts.Dir, "worktree", "prune", "--expire", "now")
+	_, err = client.Remove(candidate, RemoveOptions{Force: true, DeleteBranch: true})
+	require.Error(t, err)
+	assert.Contains(t, runGit(t, opts.Dir, "worktree", "list", "--porcelain"), candidate+"\n")
+	_, err = client.Remove(added.Path, RemoveOptions{Force: true})
+	require.NoError(t, err)
+	assertMissing(t, added.Path)
+}
+
+func TestCodexRootNeverFallsBack(t *testing.T) {
+	repo, global, c := rootFixture(t, false)
+	root := physicalTempDir(t)
+	outside := physicalTempDir(t)
+	require.NoError(t, os.Symlink(outside, filepath.Join(root, "feature")))
+	for _, dir := range []string{"", "relative", filepath.Join(root, "offline"), root} {
+		client := NewClient(Options{Dir: repo, GlobalConfigPath: c.globalConfigPath, CodexRoot: &dir})
+		result, err := client.Add("feature", AddOptions{})
+		require.Error(t, err)
+		require.False(t, result.Created)
+	}
+	assert.NoDirExists(t, filepath.Join(root, "offline"))
+	assert.Empty(t, runGit(t, repo, "branch", "--list", "feature"))
+	entries, err := os.ReadDir(global)
+	require.NoError(t, err)
+	assert.Empty(t, entries)
+}

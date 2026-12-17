@@ -14,6 +14,7 @@ type Options struct {
 	Dir              string
 	Verbose          bool
 	GlobalConfigPath string
+	CodexRoot        *string
 	HookOutput       io.Writer
 }
 
@@ -21,6 +22,7 @@ type Client struct {
 	runner           gitcmd.Runner
 	verbose          bool
 	globalConfigPath string
+	codexRoot        *string
 	hookOutput       io.Writer
 
 	once         sync.Once
@@ -45,6 +47,7 @@ func NewClient(opts Options) *Client {
 		runner:           gitcmd.Runner{Verbose: opts.Verbose, Dir: opts.Dir},
 		verbose:          opts.Verbose,
 		globalConfigPath: opts.GlobalConfigPath,
+		codexRoot:        opts.CodexRoot,
 		hookOutput:       opts.HookOutput,
 	}
 }
@@ -110,8 +113,12 @@ type Info struct {
 	IsBare     bool
 }
 
+func (wt Info) managedLock() bool {
+	return wt.IsLocked && (wt.LockReason == globalRootLockReason || wt.LockReason == codexRootLockReason)
+}
+
 func (wt Info) ManuallyLocked() bool {
-	return wt.IsLocked && wt.LockReason != globalRootLockReason
+	return wt.IsLocked && !wt.managedLock()
 }
 
 func (c *Client) List() ([]Info, error) {
