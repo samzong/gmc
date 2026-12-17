@@ -118,7 +118,7 @@ func (c *Client) collectPruneCandidates(root, baseBranch string, report *Report)
 		name := c.WorktreeName(wt, worktrees)
 		if c.IsGlobalWorktree(wt) {
 			if info, err := os.Stat(wt.Path); err != nil || !info.IsDir() {
-				report.Warn(fmt.Sprintf("Skipped %s: %s", name, unavailableGlobalWorktreeMessage(wt.Path)))
+				report.Warn(fmt.Sprintf("Skipped %s: %s", name, unavailableGlobalWorktreeMessage(wt)))
 				continue
 			}
 		}

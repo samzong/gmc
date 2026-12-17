@@ -11,6 +11,7 @@ import (
 
 	"github.com/samzong/gmc/internal/exitcode"
 	"github.com/samzong/gmc/internal/worktree"
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -155,4 +156,26 @@ func TestWorktreeAddJSONSyncFailureListsEveryName(t *testing.T) {
 		{Name: "b", Error: err.Error()},
 	}, items)
 	assert.NoDirExists(t, filepath.Join(filepath.Dir(repo), filepath.Base(repo)+"--a"))
+}
+
+func TestCodexRootPRCheckoutJSON(t *testing.T) {
+	repo := initCmdTestRepo(t)
+	runGitCmd(t, repo, "remote", "add", "origin", initCmdPRRemote(t, 42))
+	t.Chdir(repo)
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	setTestValue(t, &outputFlag.value, "json")
+	var out, errOut bytes.Buffer
+	withWriters(t, &out, &errOut)
+	cmd := &cobra.Command{RunE: wtPrReviewCmd.RunE}
+	cmd.Flags().String("codex-root", "", "")
+	cmd.SetArgs([]string{"42", "--codex-root", root})
+	require.NoError(t, cmd.Execute())
+	var items []WorktreeCreateJSON
+	require.NoError(t, json.Unmarshal(out.Bytes(), &items))
+	require.Len(t, items, 1)
+	assert.Equal(t, filepath.Join(root, "pr--42", filepath.Base(repo)), items[0].Path)
+	assert.Equal(t, "pr/42", items[0].Branch)
+	assert.True(t, items[0].Created)
+	assert.DirExists(t, items[0].Path)
 }

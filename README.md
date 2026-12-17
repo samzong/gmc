@@ -92,6 +92,11 @@ gmc config set role "Backend Developer"
 
 `gmc config set apikey` reads the key from a hidden terminal prompt. It does not accept the key as a command-line argument.
 
+For Codex Desktop, use `gmc wt add feat/login --codex-root "$root" -o json` with an existing absolute directory.
+This creates `$root/feat--login/<repo>` on branch `feat/login`. Pass the returned `path` to `attach_worktree`.
+The same flag works with `wt add --pr`, `wt pr-review`, and `wt dup`.
+It overrides `worktree.root` for one command. If the directory is unavailable, creation fails.
+
 Set `worktree.root` (e.g. `/Volumes/git/worktrees`) in the global config to create new worktrees at `<root>/<owner>/<repo>/<repo>--<name>`; gmc locks them so an unmounted disk does not lose their Git records, and falls back to the old location with a warning when the root is missing.
 
 Custom prompt template: set `prompt_template` to a YAML file whose `template` key holds a prompt using the `{{.Role}}`, `{{.Files}}` and `{{.Diff}}` variables. A file without a `template` key, or an empty one, is reported and the built-in template is used instead.

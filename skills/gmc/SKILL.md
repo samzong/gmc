@@ -79,9 +79,9 @@ Copy this checklist and check off items as you complete them:
 ## Workflow: create worktree
 
 - Read `worktree.root` only from global configuration, alongside `shared`; project files cannot set it.
-- New add, dup, and PR worktrees use `<root>/<owner>/<repo>/<repo>--<name>`; owner comes from `origin` or the repository directory's parent.
-- If root is missing, warn and use the old location without creating root; clone's initial main worktree stays in place.
-- Native Git locks protect global worktrees. Before direct `git worktree remove` or `git worktree move`, unlock them or use `-f -f`.
+- Without `--codex-root`, new add, dup, and PR worktrees use `<root>/<owner>/<repo>/<repo>--<name>`; owner comes from `origin` or the repository directory's parent.
+- If the configured `worktree.root` is missing, gmc warns and uses the default location. An explicit `--codex-root` never falls back.
+- Use `gmc wt rm` for locked worktrees that gmc created under either root.
 - Offline `gmc wt rm` and `gmc wt prune` preserve Git metadata and branches, including with `--force`. gmc manages its own locks and keeps manual locks.
 
 - Use `gmc wt add <name>`
@@ -93,6 +93,15 @@ Copy this checklist and check off items as you complete them:
   items where `created` is true, even if the command exits non-zero; report `error` and `warnings`
 - `gmc wt list -o json` adds `allocated_bytes`; when a size cannot be measured it is omitted and
   `issues: [{source: "size", code, message}]` explains why
+
+### Codex Desktop
+
+- Only when Codex Desktop specifies a worktree root and the `<name>/<repo>` layout, pass `--codex-root "$root" -o json`.
+- Use the absolute root from the current chat instructions for `wt add`, `wt add --pr`, `wt pr-review`, and `wt dup`.
+- These commands run `git worktree add` under that root. Keep the usual branch, base, and cleanup rules.
+- Read the JSON array even on failure. For each item with `created: true`, pass its exact `path` to `attach_worktree`.
+- Wait for pending attachments. Report errors and warnings. If attachment fails, keep the checkout and report its path.
+- If the root is unavailable, stop creation. Do not retry without the flag.
 
 ## Workflow: prune merged worktrees
 

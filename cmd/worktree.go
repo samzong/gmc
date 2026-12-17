@@ -38,7 +38,7 @@ Run without a subcommand to list worktrees.`,
 var wtAddCmd = &cobra.Command{
 	Use:   "add [name...]",
 	Short: "Create new worktrees with new branches",
-	Long: `Create one or more worktrees, each on a new branch named after its directory.
+	Long: `Create one or more worktrees. Each name also selects the branch.
 With -b and no name, the worktree name is derived from the base branch.
 With -o json, stdout is a JSON array with one result per name: name, path, branch,
 base (omitted when an existing branch is checked out), created, error, and warnings.
@@ -69,11 +69,11 @@ With --pr, the array has one item named pr/NUMBER whose base is REMOTE/pull/NUMB
 		}
 		return nil
 	},
-	RunE: func(_ *cobra.Command, args []string) error {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		if len(args) == 0 {
 			args = []string{wtBaseBranch}
 		}
-		return runWorktreeAdd(newWorktreeClient(), args)
+		return runWorktreeAdd(newWorktreeCreationClient(cmd), args)
 	},
 }
 
@@ -160,8 +160,8 @@ candidates already created plus the failed one, and the exit code is non-zero.`,
   gmc wt dup 3 --task todo.md
   gmc wt dup 3 -o json`,
 	Args: cobra.MaximumNArgs(1),
-	RunE: func(_ *cobra.Command, args []string) error {
-		return runWorktreeDup(newWorktreeClient(), args)
+	RunE: func(cmd *cobra.Command, args []string) error {
+		return runWorktreeDup(newWorktreeCreationClient(cmd), args)
 	},
 }
 
@@ -195,19 +195,24 @@ var wtPrReviewCmd = &cobra.Command{
 	Long: `Create a worktree from a GitHub pull request for review.
 The remote is detected automatically (upstream, then origin, then the single remote).`,
 	Args: cobra.ExactArgs(1),
-	RunE: func(_ *cobra.Command, args []string) error {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		prNumber, err := strconv.Atoi(args[0])
 		if err != nil {
 			return fmt.Errorf("invalid PR number: %s", args[0])
 		}
 
-		return runWorktreeAddPR(newWorktreeClient(), prNumber)
+		return runWorktreeAddPR(newWorktreeCreationClient(cmd), prNumber)
 	},
 }
 
 func init() {
 	wtCmd.AddCommand(wtAddCmd, wtListCmd, wtRemoveCmd, wtCloneCmd, wtDupCmd,
 		wtPromoteCmd, wtPruneCmd, wtPrReviewCmd, wtInitCmd, wtSwitchCmd)
+	for _, cmd := range []*cobra.Command{wtAddCmd, wtDupCmd, wtPrReviewCmd} {
+		cmd.Flags().String("codex-root", "",
+			"Use ROOT/NAME/REPO for Codex Desktop (ROOT must be an existing absolute directory)")
+		_ = cmd.MarkFlagDirname("codex-root")
+	}
 	wtAddCmd.Flags().StringVarP(&wtBaseBranch, "base", "b", "", "Base branch to create from")
 	wtAddCmd.Flags().IntVar(&wtAddPR, "pr", 0, "Create a worktree from a pull request")
 	wtRemoveCmd.Flags().BoolVarP(&wtForce, "force", "f", false, "Force removal even if worktree is dirty")

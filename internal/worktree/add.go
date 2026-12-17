@@ -21,7 +21,7 @@ type addContext struct {
 	branchName string
 	targetPath string
 	baseBranch string
-	globalRoot bool
+	lockReason string
 	warning    string
 }
 
@@ -62,8 +62,8 @@ func (c *Client) add(name string, opts AddOptions, result *AddResult) error {
 
 func (c *Client) createAddedWorktree(ctx addContext, report *Report) (bool, bool, error) {
 	args, branchExists := c.addArgs(ctx)
-	if ctx.globalRoot {
-		args = append(args[:4], append([]string{"--lock", "--reason", globalRootLockReason}, args[4:]...)...)
+	if ctx.lockReason != "" {
+		args = append(args[:4], append([]string{"--lock", "--reason", ctx.lockReason}, args[4:]...)...)
 	}
 	runResult, err := c.runner.RunLogged(args...)
 	if err != nil {
@@ -109,8 +109,11 @@ func (c *Client) prepareAdd(name string, opts AddOptions) (addContext, error) {
 		targetPath = filepath.Join(filepath.Dir(c.worktreeRoot), filepath.Base(c.worktreeRoot)+"--"+dirName)
 	}
 
-	targetPath, globalRoot, warning, err := c.newWorktreePath(dirName, targetPath)
+	targetPath, lockReason, warning, err := c.newWorktreePath(dirName, targetPath)
 	if err != nil {
+		if c.codexRoot != nil {
+			return addContext{branchName: branchName, targetPath: targetPath}, err
+		}
 		return addContext{}, err
 	}
 
@@ -121,7 +124,7 @@ func (c *Client) prepareAdd(name string, opts AddOptions) (addContext, error) {
 
 	ctx := addContext{
 		name:       name,
-		globalRoot: globalRoot,
+		lockReason: lockReason,
 		warning:    warning,
 		branchName: branchName,
 		targetPath: targetPath,
