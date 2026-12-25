@@ -141,6 +141,7 @@ func (c *Client) detectReviewRemote() (reviewRemote, error) {
 
 func (c *Client) reviewTargets(worktrees []Info) map[string]string {
 	targets := make(map[string]string)
+	snap := c.repoRefsCached()
 	mainBranch := ""
 	if branch, err := c.resolvedMainBranch(); err == nil {
 		mainBranch = branch
@@ -150,7 +151,7 @@ func (c *Client) reviewTargets(worktrees []Info) map[string]string {
 		if branch == "" || branch == "(detached)" || branch == mainBranch {
 			continue
 		}
-		if !c.branchPushedToOrigin(branch) {
+		if !c.isOriginBranchPushed(snap, branch) {
 			continue
 		}
 		if _, exists := targets[branch]; !exists {

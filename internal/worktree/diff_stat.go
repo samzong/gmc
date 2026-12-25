@@ -28,7 +28,11 @@ func (c *Client) ResolveDiffBaseForWorktree(path, override string) (string, erro
 	if up := c.getGitOutput(path, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"); up != "" {
 		return up, nil
 	}
-	short, err := c.resolveSyncBaseBranch(path, "")
+	return c.resolveDefaultDiffBase(path)
+}
+
+func (c *Client) resolveDefaultDiffBase(dir string) (string, error) {
+	short, err := c.resolveSyncBaseBranch(dir, "")
 	if err != nil {
 		return "", err
 	}
@@ -46,7 +50,7 @@ func (c *Client) ResolveDiffBaseForWorktree(path, override string) (string, erro
 		candidates = append(candidates, short)
 	}
 	for _, ref := range candidates {
-		if c.gitRefExists(path, "refs/remotes/"+ref) {
+		if c.gitRefExists(dir, "refs/remotes/"+ref) {
 			return ref, nil
 		}
 	}
@@ -68,11 +72,33 @@ func (c *Client) WorktreeDiffStat(path, base string) (DiffStat, error) {
 		return DiffStat{}, fmt.Errorf("failed to find merge base with %s", base)
 	}
 
-	result, err = c.runner.Run("-C", path, "diff", "--numstat", "-z", mergeBase)
+	result, err = c.runner.Run("--no-optional-locks", "-C", path, "diff", "--numstat", "-z", mergeBase)
 	if err != nil {
 		return DiffStat{}, fmt.Errorf("failed to collect diff stat against %s: %w", mergeBase, err)
 	}
 
+	stat := parseDiffNumstat(result.Stdout)
+	stat.Base = base
+	return stat, nil
+}
+
+func (c *Client) worktreeCleanDiffStat(path, base, baseSHA, commitSHA string) (DiffStat, error) {
+	result, err := c.runner.Run(
+		"--no-optional-locks", "-C", path, "diff", "--numstat", "-z", baseSHA+"..."+commitSHA,
+	)
+	if err != nil {
+		return DiffStat{}, fmt.Errorf("failed to collect diff stat against %s: %w", baseSHA, err)
+	}
+	stat := parseDiffNumstat(result.Stdout)
+	stat.Base = base
+	return stat, nil
+}
+
+func (c *Client) worktreeDirtyDiffStat(path, base, mergeBase string) (DiffStat, error) {
+	result, err := c.runner.Run("--no-optional-locks", "-C", path, "diff", "--numstat", "-z", mergeBase)
+	if err != nil {
+		return DiffStat{}, fmt.Errorf("failed to collect diff stat against %s: %w", mergeBase, err)
+	}
 	stat := parseDiffNumstat(result.Stdout)
 	stat.Base = base
 	return stat, nil

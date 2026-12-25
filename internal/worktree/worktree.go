@@ -40,6 +40,14 @@ type Client struct {
 	listMu    sync.Mutex
 	listCache []Info
 	listValid bool
+
+	refMu         sync.Mutex
+	refSnap       *repoRefSnapshot
+	refDone       bool
+	defaultBase   string
+	defaultBaseOK bool
+	defaultDone   bool
+	baseCommits   map[string]string
 }
 
 func NewClient(opts Options) *Client {
@@ -99,6 +107,15 @@ func (c *Client) InvalidateList() {
 	c.listCache = nil
 	c.listValid = false
 	c.listMu.Unlock()
+
+	c.refMu.Lock()
+	c.refSnap = nil
+	c.refDone = false
+	c.defaultBase = ""
+	c.defaultBaseOK = false
+	c.defaultDone = false
+	c.baseCommits = nil
+	c.refMu.Unlock()
 }
 
 type Info struct {
@@ -178,7 +195,9 @@ func parseWorktreeList(output string) ([]Info, error) {
 }
 
 func (c *Client) GetWorktreeStatus(path string) string {
-	return c.statusSummary("-C", path, "status", "--porcelain")
+	return c.statusSummary(
+		"--no-optional-locks", "-c", "core.fsmonitor=false", "-C", path, "status", "--porcelain",
+	)
 }
 
 func (c *Client) statusSummary(args ...string) string {

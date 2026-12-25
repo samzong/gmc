@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/samzong/gmc/internal/worktree"
@@ -101,8 +102,10 @@ func TestWorktreeListPreservesMixedStatuses(t *testing.T) {
 		var event struct {
 			Argv []string `json:"argv"`
 		}
-		if json.Unmarshal(line, &event) == nil && len(event.Argv) >= 5 && event.Argv[3] == "status" {
-			statusCalls[event.Argv[2]]++
+		if json.Unmarshal(line, &event) == nil && slices.Contains(event.Argv, "status") {
+			if idx := slices.Index(event.Argv, "-C"); idx >= 0 && idx+1 < len(event.Argv) {
+				statusCalls[event.Argv[idx+1]]++
+			}
 		}
 	}
 	assert.Equal(t, map[string]int{repo: 1, global.Path: 1}, statusCalls)
