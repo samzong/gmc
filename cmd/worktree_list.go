@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/mattn/go-isatty"
 	"github.com/mattn/go-runewidth"
@@ -48,8 +49,12 @@ func loadWorktreeSizes(w io.Writer, worktrees []worktree.Info) worktreeSizes {
 	for _, wt := range worktrees {
 		paths = append(paths, wt.Path)
 	}
-	sizes := make(worktreeSizes, len(paths))
-	for _, size := range worktree.MeasureAllocatedAll(paths) {
+	return collectWorktreeSizes(w, worktree.MeasureAllocatedAll(paths))
+}
+
+func collectWorktreeSizes(w io.Writer, measured []worktree.AllocatedSize) worktreeSizes {
+	sizes := make(worktreeSizes, len(measured))
+	for _, size := range measured {
 		sizes[size.Path] = size
 		if size.Err != nil && !size.RootMissing() {
 			fmt.Fprintf(w, "Warning: cannot measure size of %s: %s\n",
@@ -199,14 +204,33 @@ func runWorktreeList(wtClient *worktree.Client, showCurrent bool) error {
 		return err
 	}
 	worktrees = filterBareWorktrees(worktrees)
-	reviews := loadWorktreeReviews(wtClient, worktrees)
 	root := getDisplayRoot(wtClient)
+	paths := make([]string, len(worktrees))
 	for i := range worktrees {
 		worktrees[i].Status = knownWorktreeStatus(wtClient, root, worktrees[i])
+		paths[i] = worktrees[i].Path
 	}
-	details, err := wtClient.ListDetails(worktrees, wtDiffBase)
-	if err != nil {
-		return err
+
+	var (
+		reviews    worktree.ReviewLookup
+		details    []worktree.ListDetail
+		detailsErr error
+		measured   []worktree.AllocatedSize
+		wg         sync.WaitGroup
+	)
+	wg.Go(func() {
+		reviews = loadWorktreeReviews(wtClient, worktrees)
+	})
+	wg.Go(func() {
+		details, detailsErr = wtClient.ListDetails(worktrees, wtDiffBase)
+	})
+	wg.Go(func() {
+		measured = worktree.MeasureAllocatedAll(paths)
+	})
+	wg.Wait()
+
+	if detailsErr != nil {
+		return detailsErr
 	}
 	diffStats := make(map[string]worktree.DiffStat, len(worktrees))
 	for i, detail := range details {
@@ -215,7 +239,7 @@ func runWorktreeList(wtClient *worktree.Client, showCurrent bool) error {
 			diffStats[worktrees[i].Path] = *detail.DiffStat
 		}
 	}
-	sizes := loadWorktreeSizes(errWriter(), worktrees)
+	sizes := collectWorktreeSizes(errWriter(), measured)
 	if outputFormat() == "json" {
 		items := buildWorktreeJSON(wtClient, worktrees, reviews.Reviews, diffStats, sizes)
 		if err := printJSON(outWriter(), items); err != nil {

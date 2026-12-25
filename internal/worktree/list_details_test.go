@@ -55,3 +55,59 @@ func TestListDetailsExplicitBaseErrorOrder(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, details)
 }
+
+func TestListDetailsSnapshotParityWithPopulatedInfo(t *testing.T) {
+	repo := initTestRepo(t)
+	runGit(t, repo, "remote", "add", "origin", "https://example.com/repo.git")
+	runGit(t, repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+
+	cleanSame := filepath.Join(t.TempDir(), "clean-same")
+	runGit(t, repo, "worktree", "add", "-b", "feat/clean-same", cleanSame, "main")
+
+	cleanAhead := filepath.Join(t.TempDir(), "clean-ahead")
+	runGit(t, repo, "worktree", "add", "-b", "feat/clean-ahead", cleanAhead, "main")
+	writeFile(t, filepath.Join(cleanAhead, "ahead.txt"), "alpha\nbeta\n")
+	commitFiles(t, cleanAhead, "ahead commit", "ahead.txt")
+
+	dirtySame := filepath.Join(t.TempDir(), "dirty-same")
+	runGit(t, repo, "worktree", "add", "-b", "feat/dirty-same", dirtySame, "main")
+	writeFile(t, filepath.Join(dirtySame, "README.md"), "initial\ndirty\n")
+
+	dirtyAhead := filepath.Join(t.TempDir(), "dirty-ahead")
+	runGit(t, repo, "worktree", "add", "-b", "feat/dirty-ahead", dirtyAhead, "main")
+	writeFile(t, filepath.Join(dirtyAhead, "committed.txt"), "line1\n")
+	commitFiles(t, dirtyAhead, "commit one", "committed.txt")
+	writeFile(t, filepath.Join(dirtyAhead, "README.md"), "initial\nextra\n")
+
+	tracked := filepath.Join(t.TempDir(), "tracked-upstream")
+	runGit(t, repo, "worktree", "add", "-b", "feat/tracked", tracked, "main")
+	writeFile(t, filepath.Join(tracked, "tracked.txt"), "one\n")
+	commitFiles(t, tracked, "tracked commit", "tracked.txt")
+	runGit(t, tracked, "update-ref", "refs/remotes/origin/feat/tracked", "HEAD")
+	runGit(t, tracked, "branch", "--set-upstream-to=origin/feat/tracked")
+
+	staleUp := filepath.Join(t.TempDir(), "stale-upstream")
+	runGit(t, repo, "worktree", "add", "-b", "feat/stale", staleUp, "main")
+	writeFile(t, filepath.Join(staleUp, "stale.txt"), "one\n")
+	commitFiles(t, staleUp, "stale commit", "stale.txt")
+	runGit(t, staleUp, "update-ref", "refs/remotes/origin/feat/stale", "HEAD")
+	runGit(t, staleUp, "branch", "--set-upstream-to=origin/feat/stale")
+	runGit(t, staleUp, "update-ref", "-d", "refs/remotes/origin/feat/stale")
+
+	client := NewClient(Options{Dir: repo})
+	worktrees, err := client.List()
+	require.NoError(t, err)
+	details, err := client.ListDetails(worktrees, "")
+	require.NoError(t, err)
+	require.Len(t, details, len(worktrees))
+
+	for i, wt := range worktrees {
+		assert.Equal(t, client.GetWorktreeStatus(wt.Path), details[i].Status, wt.Branch)
+		base, baseErr := client.ResolveDiffBaseForWorktree(wt.Path, "")
+		require.NoError(t, baseErr, wt.Branch)
+		want, statErr := client.WorktreeDiffStat(wt.Path, base)
+		require.NoError(t, statErr, wt.Branch)
+		require.NotNil(t, details[i].DiffStat, wt.Branch)
+		assert.Equal(t, want, *details[i].DiffStat, wt.Branch)
+	}
+}

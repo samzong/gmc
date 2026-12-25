@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/samzong/gmc/internal/gitcmd"
 )
@@ -97,8 +98,6 @@ func Scan(root string) (ScanResult, error) {
 			result.Names[wt.Path] = client.WorktreeName(wt, worktrees)
 			if _, statErr := os.Stat(wt.Path); os.IsNotExist(statErr) {
 				wt.Status = "missing"
-			} else {
-				wt.Status = client.scanWorktreeStatus(wt.Path)
 			}
 			result.Worktrees = append(result.Worktrees, wt)
 		}
@@ -133,14 +132,38 @@ func Scan(root string) (ScanResult, error) {
 		}
 		return nil
 	})
+	populateScannedStatuses(result.Worktrees, runner.Env)
 	sort.SliceStable(result.Worktrees, func(i, j int) bool {
 		return result.Worktrees[i].Repository < result.Worktrees[j].Repository
 	})
 	return result, err
 }
 
-func (c *Client) scanWorktreeStatus(path string) string {
-	return c.statusSummary("--no-optional-locks", "-c", "core.fsmonitor=false", "-C", path, "status", "--porcelain")
+func populateScannedStatuses(worktrees []Info, env []string) {
+	var pending []int
+	for i := range worktrees {
+		if worktrees[i].Status == "" {
+			pending = append(pending, i)
+		}
+	}
+	if len(pending) == 0 {
+		return
+	}
+	client := &Client{runner: gitcmd.Runner{Env: env}}
+	jobs := make(chan int)
+	var workers sync.WaitGroup
+	for range min(8, len(pending)) {
+		workers.Go(func() {
+			for idx := range jobs {
+				worktrees[idx].Status = client.GetWorktreeStatus(worktrees[idx].Path)
+			}
+		})
+	}
+	for _, idx := range pending {
+		jobs <- idx
+	}
+	close(jobs)
+	workers.Wait()
 }
 
 func resolveGitPath(dir, value string) (string, error) {
