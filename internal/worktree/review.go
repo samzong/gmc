@@ -143,28 +143,15 @@ func (c *Client) reviewTargets(worktrees []Info) map[string]string {
 	targets := make(map[string]string)
 	snap := c.repoRefsCached()
 	mainBranch := ""
-	if snap != nil && (c.repoDir == c.worktreeRoot || snap.hasRemoteHead()) {
-		if base, ok := snap.resolveDefaultBase(); ok {
-			mainBranch = localBranchName(base)
-		}
-	}
-	if mainBranch == "" {
-		if branch, err := c.resolvedMainBranch(); err == nil {
-			mainBranch = branch
-		}
+	if branch, err := c.resolvedMainBranch(); err == nil {
+		mainBranch = branch
 	}
 	for _, wt := range worktrees {
 		branch := strings.TrimSpace(wt.Branch)
 		if branch == "" || branch == "(detached)" || branch == mainBranch {
 			continue
 		}
-		pushed := false
-		if snap != nil {
-			pushed = snap.commits["refs/remotes/origin/"+branch] != ""
-		} else {
-			pushed = c.branchPushedToOrigin(branch)
-		}
-		if !pushed {
+		if !c.isOriginBranchPushed(snap, branch) {
 			continue
 		}
 		if _, exists := targets[branch]; !exists {

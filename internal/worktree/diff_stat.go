@@ -28,33 +28,33 @@ func (c *Client) ResolveDiffBaseForWorktree(path, override string) (string, erro
 	if up := c.getGitOutput(path, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"); up != "" {
 		return up, nil
 	}
-	short, err := c.resolveSyncBaseBranch(path, "")
+	return c.resolveDefaultDiffBase(path)
+}
+
+func (c *Client) resolveDefaultDiffBase(dir string) (string, error) {
+	short, err := c.resolveSyncBaseBranch(dir, "")
 	if err != nil {
 		return "", err
 	}
-	for _, ref := range diffBaseCandidates(short) {
-		if c.gitRefExists(path, "refs/remotes/"+ref) {
+	var candidates []string
+	if !strings.Contains(short, "/") {
+		candidates = append(candidates, "upstream/"+short, "origin/"+short, short)
+	} else {
+		parts := strings.SplitN(short, "/", 2)
+		for _, r := range []string{"upstream", "origin"} {
+			if r == parts[0] {
+				continue
+			}
+			candidates = append(candidates, r+"/"+parts[1])
+		}
+		candidates = append(candidates, short)
+	}
+	for _, ref := range candidates {
+		if c.gitRefExists(dir, "refs/remotes/"+ref) {
 			return ref, nil
 		}
 	}
 	return short, nil
-}
-
-func diffBaseCandidates(short string) []string {
-	var candidates []string
-	if !strings.Contains(short, "/") {
-		candidates = append(candidates, "upstream/"+short, "origin/"+short, short)
-		return candidates
-	}
-	parts := strings.SplitN(short, "/", 2)
-	for _, r := range []string{"upstream", "origin"} {
-		if r == parts[0] {
-			continue
-		}
-		candidates = append(candidates, r+"/"+parts[1])
-	}
-	candidates = append(candidates, short)
-	return candidates
 }
 
 func (c *Client) WorktreeDiffStat(path, base string) (DiffStat, error) {

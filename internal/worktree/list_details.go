@@ -68,7 +68,7 @@ func (c *Client) resolveWorktreeDetailDiff(
 		err  error
 	)
 	if matchedSnap {
-		if resolved, ok := c.resolveWorktreeDiffBase(snap, wt.Path, wt.Branch, diffBase); ok {
+		if resolved, ok := c.resolveWorktreeDiffBase(wt.Path, diffBase); ok {
 			base = resolved
 		}
 	}
@@ -79,7 +79,7 @@ func (c *Client) resolveWorktreeDetailDiff(
 		}
 	}
 	if !explicitBase && matchedSnap {
-		if baseSHA, ok := snap.refCommit(base); ok {
+		if baseSHA, ok := c.cachedBaseCommit(base); ok {
 			if status == "clean" && wt.Commit == baseSHA {
 				return DiffStat{Base: base}, nil
 			}

@@ -110,12 +110,16 @@ func TestListDetailsSnapshotParityWithPopulatedInfo(t *testing.T) {
 	commitFiles(t, attrWt, "binary attr commit", ".gitattributes", "blob.dat")
 
 	client := NewClient(Options{Dir: repo})
+	assertListDetailsMatchOracle(t, client)
+}
+
+func assertListDetailsMatchOracle(t *testing.T, client *Client) ([]Info, []ListDetail) {
+	t.Helper()
 	worktrees, err := client.List()
 	require.NoError(t, err)
 	details, err := client.ListDetails(worktrees, "")
 	require.NoError(t, err)
 	require.Len(t, details, len(worktrees))
-
 	for i, wt := range worktrees {
 		assert.Equal(t, client.GetWorktreeStatus(wt.Path), details[i].Status, wt.Branch)
 		base, baseErr := client.ResolveDiffBaseForWorktree(wt.Path, "")
@@ -125,4 +129,38 @@ func TestListDetailsSnapshotParityWithPopulatedInfo(t *testing.T) {
 		require.NotNil(t, details[i].DiffStat, wt.Branch)
 		assert.Equal(t, want, *details[i].DiffStat, wt.Branch)
 	}
+	return worktrees, details
+}
+
+func TestListDetailsRefEdgeCasesMatchGitOracle(t *testing.T) {
+	t.Run("dangling origin HEAD falls over to upstream", func(t *testing.T) {
+		repo := initTestRepo(t)
+		feat := filepath.Join(t.TempDir(), "feat")
+		runGit(t, repo, "worktree", "add", "-b", "feat", feat, "main")
+		writeFile(t, filepath.Join(feat, "step.txt"), "one\n")
+		commitFiles(t, feat, "step one", "step.txt")
+		runGit(t, repo, "update-ref", "refs/remotes/upstream/old", "refs/heads/feat")
+		runGit(t, repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/old")
+		writeFile(t, filepath.Join(feat, "step.txt"), "one\ntwo\n")
+		commitFiles(t, feat, "step two", "step.txt")
+
+		_, details := assertListDetailsMatchOracle(t, NewClient(Options{Dir: repo}))
+		assert.Equal(t, "upstream/old", details[1].DiffStat.Base)
+	})
+
+	t.Run("ambiguous main ref and remote case variant", func(t *testing.T) {
+		repo := initTestRepo(t)
+		feat := filepath.Join(t.TempDir(), "feat")
+		runGit(t, repo, "worktree", "add", "-b", "feat", feat, "main")
+		writeFile(t, filepath.Join(feat, "step.txt"), "one\n")
+		commitFiles(t, feat, "feat commit", "step.txt")
+		runGit(t, repo, "update-ref", "refs/main", "refs/heads/feat")
+		runGit(t, repo, "tag", "-a", "Main", "refs/heads/feat", "-m", "Main tag")
+		runGit(t, repo, "update-ref", "refs/remotes/origin/Feat", "refs/heads/feat")
+
+		client := NewClient(Options{Dir: repo})
+		worktrees, _ := assertListDetailsMatchOracle(t, client)
+		targets := client.reviewTargets(worktrees)
+		assert.Equal(t, client.branchPushedToOrigin("feat"), targets["feat"] != "")
+	})
 }

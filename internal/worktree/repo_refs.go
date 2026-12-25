@@ -51,7 +51,7 @@ func (c *Client) gitRefExists(repoDir string, ref string) bool {
 
 type repoRefSnapshot struct {
 	commits map[string]string
-	symrefs map[string]string
+	lower   map[string]int
 }
 
 func (c *Client) repoRefsCached() *repoRefSnapshot {
@@ -68,140 +68,119 @@ func (c *Client) repoRefsCached() *repoRefSnapshot {
 }
 
 func (c *Client) loadRepoRefSnapshot(repoDir string) *repoRefSnapshot {
-	res, err := c.runner.Run(
-		"--no-optional-locks",
-		"-C", repoDir,
-		"for-each-ref",
-		"--format=%(refname)%00%(objectname)%00%(*objectname)%00%(symref:short)",
-		"refs/heads",
-		"refs/remotes",
-		"refs/tags",
-	)
+	res, err := c.runner.Run("--no-optional-locks", "-C", repoDir, "for-each-ref", "--format=%(refname)%00%(objectname)")
 	if err != nil {
 		return nil
 	}
 	snap := &repoRefSnapshot{
 		commits: make(map[string]string),
-		symrefs: make(map[string]string),
+		lower:   make(map[string]int),
 	}
 	for line := range strings.SplitSeq(strings.TrimSuffix(string(res.Stdout), "\n"), "\n") {
-		if line == "" {
+		refname, sha, ok := strings.Cut(line, "\x00")
+		if !ok || refname == "" || sha == "" {
 			continue
 		}
-		fields := strings.Split(line, "\x00")
-		if len(fields) < 4 {
-			continue
-		}
-		refname, obj, peeled, symref := fields[0], fields[1], fields[2], fields[3]
-		if refname == "" {
-			continue
-		}
-		sha := obj
-		if peeled != "" {
-			sha = peeled
-		}
-		if sha != "" {
-			snap.commits[refname] = sha
-		}
-		if symref != "" {
-			snap.symrefs[refname] = symref
-		}
+		snap.commits[refname] = sha
+		snap.lower[strings.ToLower(refname)]++
 	}
 	return snap
-}
-
-func (s *repoRefSnapshot) refCommit(ref string) (string, bool) {
-	if s == nil || ref == "" {
-		return "", false
-	}
-	if strings.HasPrefix(ref, "refs/") {
-		sha := s.commits[ref]
-		return sha, sha != ""
-	}
-	var matched string
-	matches := 0
-	for _, full := range []string{
-		"refs/tags/" + ref,
-		"refs/heads/" + ref,
-		"refs/remotes/" + ref,
-		"refs/remotes/" + ref + "/HEAD",
-	} {
-		if sha := s.commits[full]; sha != "" {
-			matched = sha
-			matches++
-		}
-	}
-	if matches != 1 {
-		return "", false
-	}
-	return matched, true
-}
-
-func (s *repoRefSnapshot) hasRemoteHead() bool {
-	if s == nil {
-		return false
-	}
-	return s.symrefs["refs/remotes/origin/HEAD"] != "" || s.symrefs["refs/remotes/upstream/HEAD"] != ""
-}
-
-func (s *repoRefSnapshot) resolveDefaultBase() (string, bool) {
-	if s == nil {
-		return "", false
-	}
-	for _, ref := range []string{"refs/remotes/origin/HEAD", "refs/remotes/upstream/HEAD"} {
-		if resolved := s.symrefs[ref]; resolved != "" {
-			return resolved, true
-		}
-	}
-	for _, branch := range []string{"main", "master"} {
-		if s.commits["refs/heads/"+branch] != "" {
-			return branch, true
-		}
-	}
-	return "", false
 }
 
 func (s *repoRefSnapshot) matchesWorktree(wt Info) bool {
 	if s == nil || wt.Branch == "" || wt.Branch == "(detached)" || wt.Commit == "" {
 		return false
 	}
-	return s.commits["refs/heads/"+wt.Branch] == wt.Commit
+	full := "refs/heads/" + wt.Branch
+	return s.commits[full] == wt.Commit && s.lower[strings.ToLower(full)] == 1
 }
 
-func (c *Client) resolveWorktreeDiffBase(
-	snap *repoRefSnapshot,
-	wtPath, branch, override string,
-) (string, bool) {
+func (c *Client) isOriginBranchPushed(snap *repoRefSnapshot, branch string) bool {
+	if branch == "" {
+		return false
+	}
+	if snap == nil {
+		return c.branchPushedToOrigin(branch)
+	}
+	full := "refs/remotes/origin/" + branch
+	if snap.commits[full] != "" {
+		return true
+	}
+	if snap.lower[strings.ToLower(full)] > 0 {
+		return c.branchPushedToOrigin(branch)
+	}
+	return false
+}
+
+func (c *Client) cachedDefaultDiffBase() (string, bool) {
+	if err := c.ensureInit(); err != nil || c.repoDir == "" {
+		return "", false
+	}
+	c.refMu.Lock()
+	defer c.refMu.Unlock()
+	if !c.defaultDone {
+		if base, err := c.resolveDefaultDiffBase(c.repoDir); err == nil {
+			c.defaultBase = base
+			c.defaultBaseOK = true
+		}
+		c.defaultDone = true
+	}
+	return c.defaultBase, c.defaultBaseOK
+}
+
+func (c *Client) cachedBaseCommit(base string) (string, bool) {
+	if !isSharedDiffBaseRef(base) {
+		return "", false
+	}
+	if err := c.ensureInit(); err != nil || c.repoDir == "" {
+		return "", false
+	}
+	c.refMu.Lock()
+	if sha, ok := c.baseCommits[base]; ok {
+		c.refMu.Unlock()
+		return sha, sha != ""
+	}
+	c.refMu.Unlock()
+
+	sha := c.getGitOutput(c.repoDir, "--no-optional-locks", "rev-parse", "--verify", "--quiet", base+"^{commit}")
+
+	c.refMu.Lock()
+	if c.baseCommits == nil {
+		c.baseCommits = make(map[string]string)
+	}
+	c.baseCommits[base] = sha
+	c.refMu.Unlock()
+	return sha, sha != ""
+}
+
+func isSharedDiffBaseRef(ref string) bool {
+	if ref == "" || strings.HasPrefix(ref, "-") || strings.Contains(ref, "@") {
+		return false
+	}
+	if !strings.Contains(ref, "/") && strings.ToUpper(ref) == ref {
+		return false
+	}
+	trimmed := strings.TrimPrefix(ref, "refs/")
+	for _, prefix := range []string{"worktree", "worktrees", "main-worktree", "bisect", "rewritten"} {
+		if trimmed == prefix || strings.HasPrefix(trimmed, prefix+"/") {
+			return false
+		}
+	}
+	return true
+}
+
+func (c *Client) resolveWorktreeDiffBase(wtPath, override string) (string, bool) {
 	if trimmed := strings.TrimSpace(override); trimmed != "" {
 		return trimmed, true
 	}
 	if strings.TrimSpace(wtPath) == "" {
 		return "", false
 	}
-	if snap == nil || branch == "" || branch == "(detached)" || snap.commits["refs/heads/"+branch] == "" {
-		return "", false
-	}
-	if up := c.getGitOutput(
-		wtPath,
-		"--no-optional-locks",
-		"rev-parse",
-		"--abbrev-ref",
-		"--symbolic-full-name",
-		"@{upstream}",
-	); up != "" {
+	up := c.getGitOutput(
+		wtPath, "--no-optional-locks", "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}",
+	)
+	if up != "" {
 		return up, true
 	}
-	if c.repoDir != c.worktreeRoot && !snap.hasRemoteHead() {
-		return "", false
-	}
-	short, ok := snap.resolveDefaultBase()
-	if !ok {
-		return "", false
-	}
-	for _, ref := range diffBaseCandidates(short) {
-		if snap.commits["refs/remotes/"+ref] != "" {
-			return ref, true
-		}
-	}
-	return short, true
+	return c.cachedDefaultDiffBase()
 }

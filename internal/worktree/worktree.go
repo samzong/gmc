@@ -41,9 +41,13 @@ type Client struct {
 	listCache []Info
 	listValid bool
 
-	refMu   sync.Mutex
-	refSnap *repoRefSnapshot
-	refDone bool
+	refMu         sync.Mutex
+	refSnap       *repoRefSnapshot
+	refDone       bool
+	defaultBase   string
+	defaultBaseOK bool
+	defaultDone   bool
+	baseCommits   map[string]string
 }
 
 func NewClient(opts Options) *Client {
@@ -107,6 +111,10 @@ func (c *Client) InvalidateList() {
 	c.refMu.Lock()
 	c.refSnap = nil
 	c.refDone = false
+	c.defaultBase = ""
+	c.defaultBaseOK = false
+	c.defaultDone = false
+	c.baseCommits = nil
 	c.refMu.Unlock()
 }
 
