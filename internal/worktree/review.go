@@ -143,7 +143,7 @@ func (c *Client) reviewTargets(worktrees []Info) map[string]string {
 	targets := make(map[string]string)
 	snap := c.repoRefsCached()
 	mainBranch := ""
-	if snap != nil {
+	if snap != nil && (c.repoDir == c.worktreeRoot || snap.hasRemoteHead()) {
 		if base, ok := snap.resolveDefaultBase(); ok {
 			mainBranch = localBranchName(base)
 		}

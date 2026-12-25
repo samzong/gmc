@@ -68,7 +68,7 @@ func (c *Client) resolveWorktreeDetailDiff(
 		err  error
 	)
 	if matchedSnap {
-		if resolved, ok := snap.resolveWorktreeDiffBase(wt.Branch, diffBase); ok {
+		if resolved, ok := c.resolveWorktreeDiffBase(snap, wt.Path, wt.Branch, diffBase); ok {
 			base = resolved
 		}
 	}
@@ -84,7 +84,7 @@ func (c *Client) resolveWorktreeDetailDiff(
 				return DiffStat{Base: base}, nil
 			}
 			if status == "clean" {
-				if stat, cleanErr := c.worktreeCleanDiffStat(c.repoDir, base, baseSHA, wt.Commit); cleanErr == nil {
+				if stat, cleanErr := c.worktreeCleanDiffStat(wt.Path, base, baseSHA, wt.Commit); cleanErr == nil {
 					return stat, nil
 				}
 			}

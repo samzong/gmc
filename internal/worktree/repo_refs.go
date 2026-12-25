@@ -50,9 +50,8 @@ func (c *Client) gitRefExists(repoDir string, ref string) bool {
 }
 
 type repoRefSnapshot struct {
-	commits   map[string]string
-	symrefs   map[string]string
-	upstreams map[string]string
+	commits map[string]string
+	symrefs map[string]string
 }
 
 func (c *Client) repoRefsCached() *repoRefSnapshot {
@@ -73,19 +72,18 @@ func (c *Client) loadRepoRefSnapshot(repoDir string) *repoRefSnapshot {
 		"--no-optional-locks",
 		"-C", repoDir,
 		"for-each-ref",
-		"--format=%(refname)%00%(objectname)%00%(symref:short)%00%(upstream:short)",
+		"--format=%(refname)%00%(objectname)%00%(*objectname)%00%(symref:short)",
 		"refs/heads",
 		"refs/remotes",
+		"refs/tags",
 	)
 	if err != nil {
 		return nil
 	}
 	snap := &repoRefSnapshot{
-		commits:   make(map[string]string),
-		symrefs:   make(map[string]string),
-		upstreams: make(map[string]string),
+		commits: make(map[string]string),
+		symrefs: make(map[string]string),
 	}
-	rawUpstreams := make(map[string]string)
 	for line := range strings.SplitSeq(strings.TrimSuffix(string(res.Stdout), "\n"), "\n") {
 		if line == "" {
 			continue
@@ -94,23 +92,19 @@ func (c *Client) loadRepoRefSnapshot(repoDir string) *repoRefSnapshot {
 		if len(fields) < 4 {
 			continue
 		}
-		refname, sha, symref, upstream := fields[0], fields[1], fields[2], fields[3]
+		refname, obj, peeled, symref := fields[0], fields[1], fields[2], fields[3]
 		if refname == "" {
 			continue
+		}
+		sha := obj
+		if peeled != "" {
+			sha = peeled
 		}
 		if sha != "" {
 			snap.commits[refname] = sha
 		}
 		if symref != "" {
 			snap.symrefs[refname] = symref
-		}
-		if branch, ok := strings.CutPrefix(refname, "refs/heads/"); ok && upstream != "" {
-			rawUpstreams[branch] = upstream
-		}
-	}
-	for branch, upstream := range rawUpstreams {
-		if snap.commits["refs/remotes/"+upstream] != "" || snap.commits["refs/heads/"+upstream] != "" {
-			snap.upstreams[branch] = upstream
 		}
 	}
 	return snap
@@ -120,12 +114,34 @@ func (s *repoRefSnapshot) refCommit(ref string) (string, bool) {
 	if s == nil || ref == "" {
 		return "", false
 	}
-	for _, full := range []string{ref, "refs/remotes/" + ref, "refs/heads/" + ref} {
+	if strings.HasPrefix(ref, "refs/") {
+		sha := s.commits[ref]
+		return sha, sha != ""
+	}
+	var matched string
+	matches := 0
+	for _, full := range []string{
+		"refs/tags/" + ref,
+		"refs/heads/" + ref,
+		"refs/remotes/" + ref,
+		"refs/remotes/" + ref + "/HEAD",
+	} {
 		if sha := s.commits[full]; sha != "" {
-			return sha, true
+			matched = sha
+			matches++
 		}
 	}
-	return "", false
+	if matches != 1 {
+		return "", false
+	}
+	return matched, true
+}
+
+func (s *repoRefSnapshot) hasRemoteHead() bool {
+	if s == nil {
+		return false
+	}
+	return s.symrefs["refs/remotes/origin/HEAD"] != "" || s.symrefs["refs/remotes/upstream/HEAD"] != ""
 }
 
 func (s *repoRefSnapshot) resolveDefaultBase() (string, bool) {
@@ -152,22 +168,38 @@ func (s *repoRefSnapshot) matchesWorktree(wt Info) bool {
 	return s.commits["refs/heads/"+wt.Branch] == wt.Commit
 }
 
-func (s *repoRefSnapshot) resolveWorktreeDiffBase(branch, override string) (string, bool) {
+func (c *Client) resolveWorktreeDiffBase(
+	snap *repoRefSnapshot,
+	wtPath, branch, override string,
+) (string, bool) {
 	if trimmed := strings.TrimSpace(override); trimmed != "" {
 		return trimmed, true
 	}
-	if s == nil || branch == "" || branch == "(detached)" || s.commits["refs/heads/"+branch] == "" {
+	if strings.TrimSpace(wtPath) == "" {
 		return "", false
 	}
-	if up := s.upstreams[branch]; up != "" {
+	if snap == nil || branch == "" || branch == "(detached)" || snap.commits["refs/heads/"+branch] == "" {
+		return "", false
+	}
+	if up := c.getGitOutput(
+		wtPath,
+		"--no-optional-locks",
+		"rev-parse",
+		"--abbrev-ref",
+		"--symbolic-full-name",
+		"@{upstream}",
+	); up != "" {
 		return up, true
 	}
-	short, ok := s.resolveDefaultBase()
+	if c.repoDir != c.worktreeRoot && !snap.hasRemoteHead() {
+		return "", false
+	}
+	short, ok := snap.resolveDefaultBase()
 	if !ok {
 		return "", false
 	}
 	for _, ref := range diffBaseCandidates(short) {
-		if s.commits["refs/remotes/"+ref] != "" {
+		if snap.commits["refs/remotes/"+ref] != "" {
 			return ref, true
 		}
 	}

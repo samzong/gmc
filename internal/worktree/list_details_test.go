@@ -94,6 +94,21 @@ func TestListDetailsSnapshotParityWithPopulatedInfo(t *testing.T) {
 	runGit(t, staleUp, "branch", "--set-upstream-to=origin/feat/stale")
 	runGit(t, staleUp, "update-ref", "-d", "refs/remotes/origin/feat/stale")
 
+	wtCfg := filepath.Join(t.TempDir(), "wt-config")
+	runGit(t, repo, "worktree", "add", "-b", "feat/wt-config", wtCfg, "main")
+	writeFile(t, filepath.Join(wtCfg, "cfg.txt"), "one\n")
+	commitFiles(t, wtCfg, "cfg commit", "cfg.txt")
+	runGit(t, wtCfg, "update-ref", "refs/remotes/origin/feat/wt-config", "HEAD")
+	runGit(t, repo, "config", "extensions.worktreeConfig", "true")
+	runGit(t, wtCfg, "config", "--worktree", "branch.feat/wt-config.remote", "origin")
+	runGit(t, wtCfg, "config", "--worktree", "branch.feat/wt-config.merge", "refs/heads/feat/wt-config")
+
+	attrWt := filepath.Join(t.TempDir(), "attr-ahead")
+	runGit(t, repo, "worktree", "add", "-b", "feat/attr-ahead", attrWt, "main")
+	writeFile(t, filepath.Join(attrWt, ".gitattributes"), "*.dat binary\n")
+	writeFile(t, filepath.Join(attrWt, "blob.dat"), "line1\nline2\n")
+	commitFiles(t, attrWt, "binary attr commit", ".gitattributes", "blob.dat")
+
 	client := NewClient(Options{Dir: repo})
 	worktrees, err := client.List()
 	require.NoError(t, err)

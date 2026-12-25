@@ -82,9 +82,9 @@ func (c *Client) WorktreeDiffStat(path, base string) (DiffStat, error) {
 	return stat, nil
 }
 
-func (c *Client) worktreeCleanDiffStat(repoDir, base, baseSHA, commitSHA string) (DiffStat, error) {
+func (c *Client) worktreeCleanDiffStat(path, base, baseSHA, commitSHA string) (DiffStat, error) {
 	result, err := c.runner.Run(
-		"--no-optional-locks", "-C", repoDir, "diff", "--numstat", "-z", baseSHA+"..."+commitSHA,
+		"--no-optional-locks", "-C", path, "diff", "--numstat", "-z", baseSHA+"..."+commitSHA,
 	)
 	if err != nil {
 		return DiffStat{}, fmt.Errorf("failed to collect diff stat against %s: %w", baseSHA, err)
