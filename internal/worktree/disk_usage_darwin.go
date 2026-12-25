@@ -1,6 +1,7 @@
 package worktree
 
 import (
+	"math"
 	"os"
 	"path/filepath"
 	"sync"
@@ -9,10 +10,56 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+const (
+	darwinBulkBufferBytes    = 16 * 1024
+	darwinMaxBulkRecordBytes = 1200
+)
+
 type bulkRoot struct {
-	bytes uint64
-	seen  map[fileID]struct{}
-	err   error
+	bytes      atomic.Uint64
+	failed     atomic.Bool
+	hardlinkMu sync.Mutex
+	seen       map[fileID]struct{}
+	errMu      sync.Mutex
+	err        error
+}
+
+func (r *bulkRoot) setErr(err error) {
+	if err == nil {
+		return
+	}
+	r.errMu.Lock()
+	if r.err == nil {
+		r.err = err
+		r.failed.Store(true)
+	}
+	r.errMu.Unlock()
+}
+
+func (r *bulkRoot) addBytes(delta uint64) error {
+	if delta == 0 {
+		return nil
+	}
+	for {
+		old := r.bytes.Load()
+		if delta > math.MaxUint64-old {
+			return errAllocatedOverflow
+		}
+		if r.bytes.CompareAndSwap(old, old+delta) {
+			return nil
+		}
+	}
+}
+
+func (r *bulkRoot) addHardlink(entry allocatedEntry) error {
+	r.hardlinkMu.Lock()
+	if _, ok := r.seen[entry.id]; ok {
+		r.hardlinkMu.Unlock()
+		return nil
+	}
+	r.seen[entry.id] = struct{}{}
+	r.hardlinkMu.Unlock()
+	return r.addBytes(entry.bytes)
 }
 
 type bulkParent struct {
@@ -29,11 +76,13 @@ func (p *bulkParent) release() {
 }
 
 type bulkJob struct {
-	path   string
-	name   string
-	parent *bulkParent
-	root   int
-	top    bool
+	path        string
+	name        string
+	parent      *bulkParent
+	root        int
+	expected    uint32
+	hasExpected bool
+	top         bool
 }
 
 type bulkScan struct {
@@ -43,6 +92,19 @@ type bulkScan struct {
 	pending int
 	roots   []bulkRoot
 	slots   chan struct{}
+}
+
+func darwinDiskUsageWorkers() int {
+	return diskUsageWorkers
+}
+
+func darwinFDBudget() int {
+	var rlim unix.Rlimit
+	if err := unix.Getrlimit(unix.RLIMIT_NOFILE, &rlim); err != nil {
+		return 64
+	}
+	budget := min(rlim.Cur/4, 512)
+	return max(32, int(budget))
 }
 
 func measureAllocated(root string) (uint64, error) {
@@ -55,108 +117,125 @@ func measureAllocatedPaths(paths []string) []AllocatedSize {
 	if len(paths) == 0 {
 		return results
 	}
-	s := &bulkScan{roots: make([]bulkRoot, len(paths)), slots: make(chan struct{}, 32)}
+	s := &bulkScan{
+		roots: make([]bulkRoot, len(paths)),
+		slots: make(chan struct{}, darwinFDBudget()),
+	}
 	s.ready = sync.NewCond(&s.mu)
 	for i, path := range paths {
 		results[i].Path = path
 		clean := filepath.Clean(path)
 		info, err := os.Lstat(clean)
 		if err != nil {
-			s.roots[i].err = err
+			s.roots[i].setErr(err)
 			continue
 		}
 		entry, err := statAllocated(clean, info)
 		if err != nil {
-			s.roots[i].err = err
+			s.roots[i].setErr(err)
 			continue
 		}
-		s.roots[i].bytes = entry.bytes
+		s.roots[i].bytes.Store(entry.bytes)
 		s.roots[i].seen = make(map[fileID]struct{})
 		if info.IsDir() {
-			s.enqueue(bulkJob{path: clean, root: i, top: true})
+			s.jobs = append(s.jobs, bulkJob{path: clean, root: i, top: true})
+			s.pending++
 		}
 	}
 	var workers sync.WaitGroup
-	for range diskUsageWorkers {
+	for range darwinDiskUsageWorkers() {
 		workers.Go(s.worker)
 	}
 	workers.Wait()
 	for i := range results {
-		if s.roots[i].err != nil {
+		if s.roots[i].failed.Load() {
 			results[i].Bytes, results[i].Err = measureAllocatedWalk(paths[i])
 		} else {
-			results[i].Bytes = s.roots[i].bytes
+			results[i].Bytes = s.roots[i].bytes.Load()
 		}
 	}
 	return results
 }
 
-func (s *bulkScan) enqueue(job bulkJob) {
-	if job.parent != nil {
-		job.parent.refs.Add(1)
-	}
+func (s *bulkScan) nextJob(holding bool, children []bulkJob) (bulkJob, bool) {
 	s.mu.Lock()
-	s.jobs = append(s.jobs, job)
-	s.pending++
-	s.ready.Signal()
-	s.mu.Unlock()
-}
-
-func (s *bulkScan) worker() {
-	buffer := make([]byte, 16*1024)
-	for {
-		s.mu.Lock()
-		for len(s.jobs) == 0 && s.pending != 0 {
-			s.ready.Wait()
-		}
-		if s.pending == 0 {
-			s.mu.Unlock()
-			return
-		}
-		i := len(s.jobs) - 1
-		job := s.jobs[i]
-		s.jobs[i] = bulkJob{}
-		s.jobs = s.jobs[:i]
-		err := s.roots[job.root].err
-		s.mu.Unlock()
-		if err == nil {
-			err = s.scanDirectory(job, buffer)
-		} else {
-			job.parent.release()
-		}
-		s.mu.Lock()
-		if err != nil {
-			s.roots[job.root].err = err
-		}
+	if len(children) > 0 {
+		s.jobs = append(s.jobs, children...)
+		s.pending += len(children)
+	}
+	if holding {
 		s.pending--
 		if s.pending == 0 {
 			s.ready.Broadcast()
+			s.mu.Unlock()
+			return bulkJob{}, false
 		}
+	}
+	if len(children) > 1 {
+		s.ready.Broadcast()
+	} else if len(children) == 1 && len(s.jobs) > 1 {
+		s.ready.Signal()
+	}
+	for len(s.jobs) == 0 && s.pending != 0 {
+		s.ready.Wait()
+	}
+	if s.pending == 0 {
 		s.mu.Unlock()
+		return bulkJob{}, false
 	}
+	i := len(s.jobs) - 1
+	job := s.jobs[i]
+	s.jobs[i] = bulkJob{}
+	s.jobs = s.jobs[:i]
+	s.mu.Unlock()
+	return job, true
 }
 
-func (s *bulkScan) add(root int, entry allocatedEntry) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	r := &s.roots[root]
-	if entry.hardlinks {
-		if _, ok := r.seen[entry.id]; ok {
-			return nil
+func (s *bulkScan) worker() {
+	buffer := make([]byte, darwinBulkBufferBytes)
+	holding := false
+	var pendingChildren []bulkJob
+	for {
+		job, ok := s.nextJob(holding, pendingChildren)
+		pendingChildren = nil
+		if !ok {
+			return
 		}
-		r.seen[entry.id] = struct{}{}
+		holding = true
+		if s.roots[job.root].failed.Load() {
+			job.parent.release()
+			continue
+		}
+		children, err := s.scanDirectory(job, buffer)
+		if err != nil {
+			for _, child := range children {
+				child.parent.release()
+			}
+			s.roots[job.root].setErr(err)
+			continue
+		}
+		pendingChildren = children
 	}
-	if entry.bytes > ^uint64(0)-r.bytes {
-		return errAllocatedOverflow
-	}
-	r.bytes += entry.bytes
-	return nil
 }
 
-func (s *bulkScan) scanDirectory(job bulkJob, buffer []byte) error {
+func statAllocatedUnix(st *unix.Stat_t) (allocatedEntry, bool, error) {
+	if st.Blocks < 0 || uint64(st.Blocks) > math.MaxUint64/512 {
+		return allocatedEntry{}, false, errAllocatedOverflow
+	}
+	isDir := st.Mode&unix.S_IFMT == unix.S_IFDIR
+	return allocatedEntry{
+		bytes:     uint64(st.Blocks) * 512,
+		id:        fileID{volume: deviceID(st.Dev), index: [2]uint64{0, st.Ino}},
+		hardlinks: st.Nlink > 1 && !isDir,
+	}, isDir, nil
+}
+
+func (s *bulkScan) scanDirectory(job bulkJob, buffer []byte) ([]bulkJob, error) {
 	flags := unix.O_RDONLY | unix.O_DIRECTORY | unix.O_NOFOLLOW | unix.O_CLOEXEC
-	var fd int
-	var err error
+	var (
+		fd  int
+		err error
+	)
 	if job.parent != nil {
 		fd, err = unix.Openat(job.parent.fd, job.name, flags, 0)
 		job.parent.release()
@@ -164,7 +243,11 @@ func (s *bulkScan) scanDirectory(job bulkJob, buffer []byte) error {
 		fd, err = unix.Open(job.path, flags, 0)
 	}
 	if err != nil {
-		return err
+		return nil, err
+	}
+	if job.hasExpected && job.expected == 0 {
+		_ = unix.Close(fd)
+		return nil, nil
 	}
 	var parent *bulkParent
 	select {
@@ -175,56 +258,80 @@ func (s *bulkScan) scanDirectory(job bulkJob, buffer []byte) error {
 	default:
 		defer func() { _ = unix.Close(fd) }()
 	}
-	var total uint64
+	var (
+		total       uint64
+		children    []bulkJob
+		seenEntries uint32
+	)
 	for {
 		count, err := readBulkAttributes(fd, buffer)
 		if err != nil {
-			return err
+			return children, err
 		}
 		if count == 0 {
-			return s.add(job.root, allocatedEntry{bytes: total})
+			if err := s.roots[job.root].addBytes(total); err != nil {
+				return children, err
+			}
+			return children, nil
 		}
 		remaining := buffer
 		for range count {
 			entry, rest, err := parseBulkEntry(remaining)
 			if err != nil {
-				return err
+				return children, err
 			}
 			remaining = rest
 			if job.top && (entry.name == ".git" || entry.name == ".bare") {
 				continue
 			}
 			if entry.err != nil {
-				return entry.err
-			}
-			var path string
-			if entry.directory || entry.fallback {
-				path = filepath.Join(job.path, entry.name)
+				return children, entry.err
 			}
 			if entry.fallback {
-				info, err := os.Lstat(path)
-				if err != nil {
-					return err
+				var st unix.Stat_t
+				if err := unix.Fstatat(fd, entry.name, &st, unix.AT_SYMLINK_NOFOLLOW); err != nil {
+					return children, err
 				}
-				entry.allocated, err = statAllocated(path, info)
+				allocated, isDir, err := statAllocatedUnix(&st)
 				if err != nil {
-					return err
+					return children, err
 				}
-				entry.directory = info.IsDir()
+				entry.allocated = allocated
+				entry.directory = isDir
+				entry.hasDirCnt = false
 			}
 			if entry.allocated.hardlinks {
-				if err := s.add(job.root, entry.allocated); err != nil {
-					return err
+				if err := s.roots[job.root].addHardlink(entry.allocated); err != nil {
+					return children, err
 				}
 			} else {
-				if entry.allocated.bytes > ^uint64(0)-total {
-					return errAllocatedOverflow
+				if entry.allocated.bytes > math.MaxUint64-total {
+					return children, errAllocatedOverflow
 				}
 				total += entry.allocated.bytes
 			}
 			if entry.directory {
-				s.enqueue(bulkJob{path: path, name: entry.name, parent: parent, root: job.root})
+				child := bulkJob{
+					path:        filepath.Join(job.path, entry.name),
+					name:        entry.name,
+					parent:      parent,
+					root:        job.root,
+					expected:    entry.dirEntries,
+					hasExpected: entry.hasDirCnt,
+				}
+				if parent != nil {
+					parent.refs.Add(1)
+				}
+				children = append(children, child)
 			}
+		}
+		seenEntries += uint32(count)
+		consumed := len(buffer) - len(remaining)
+		if job.hasExpected && seenEntries == job.expected && len(buffer)-consumed >= darwinMaxBulkRecordBytes {
+			if err := s.roots[job.root].addBytes(total); err != nil {
+				return children, err
+			}
+			return children, nil
 		}
 	}
 }

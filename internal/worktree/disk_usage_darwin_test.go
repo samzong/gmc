@@ -3,6 +3,7 @@ package worktree
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -85,4 +86,30 @@ func TestMeasureAllocatedDarwinErrorsMatchWalker(t *testing.T) {
 		assert.Equal(t, MeasureErrorCode(err), MeasureErrorCode(size.Err))
 		assert.Equal(t, i == 0, size.RootMissing())
 	}
+}
+
+func TestMeasureAllocatedDarwinDeepWideTreeMatchesWalker(t *testing.T) {
+	root := t.TempDir()
+	shared := filepath.Join(root, "shared.bin")
+	writeSizedFile(t, shared, 16*1024)
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "empty-dir"), 0o755))
+	wideDir := filepath.Join(root, "wide-multi-batch")
+	require.NoError(t, os.MkdirAll(wideDir, 0o755))
+	for i := range 300 {
+		writeSizedFile(t, filepath.Join(wideDir, "file-"+strconv.Itoa(i)+".bin"), 4096)
+	}
+	for i := range 48 {
+		dir := filepath.Join(root, "group-"+strconv.Itoa(i), "nested", "leaf")
+		writeSizedFile(t, filepath.Join(dir, "a.bin"), 4096)
+		writeSizedFile(t, filepath.Join(dir, "b.bin"), 8192)
+		if i%8 == 0 {
+			require.NoError(t, os.Link(shared, filepath.Join(dir, "hardlink.bin")))
+			require.NoError(t, os.Symlink(shared, filepath.Join(dir, "symlink.bin")))
+		}
+	}
+	want, err := measureAllocatedWalk(root)
+	require.NoError(t, err)
+	got, err := MeasureAllocated(root)
+	require.NoError(t, err)
+	assert.Equal(t, want, got)
 }
